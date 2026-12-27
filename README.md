@@ -9,7 +9,9 @@
 
 MIU 是一只住在桌面上的电子猫。点一下，和它聊聊刚冒出来的想法。你忙的时候，它就在一旁安静地打个盹。
 
-**Windows V0.8.0 正在开发中。** 暂未开放下载，首版将在[发布页](https://github.com/eveing-stack/MIU-AI-PET/releases)提供安装版和便携版。
+**V0.8.0 · Windows 11 x64**　[下载安装包](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.8.0/MIU-AI-PET-V0.8.0-Setup-x64.exe) · [便携版 ZIP](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.8.0/MIU-AI-PET-V0.8.0-Portable-x64.zip) · [更新说明与 SHA-256](https://github.com/eveing-stack/MIU-AI-PET/releases/tag/windows-v0.8.0)
+
+安装版默认随 Windows 登录启动。便携版请完整解压后运行 `MIU-AI-PET.exe`。两个版本均未签名，可在「设置 → 关于」检查更新。
 
 ### 「一起看流星雨吧。」
 

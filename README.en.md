@@ -9,7 +9,9 @@
 
 MIU is a little digital cat that lives on your desktop. Click to talk through an idea. When you get back to work, MIU settles in for a nap.
 
-**Windows V0.8.0 is in development.** The installer and portable ZIP will be available in [Releases](https://github.com/eveing-stack/MIU-AI-PET/releases).
+**V0.8.0 · Windows 11 x64** · [Download installer](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.8.0/MIU-AI-PET-V0.8.0-Setup-x64.exe) · [Portable ZIP](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.8.0/MIU-AI-PET-V0.8.0-Portable-x64.zip) · [Release notes and SHA-256](https://github.com/eveing-stack/MIU-AI-PET/releases/tag/windows-v0.8.0)
+
+A fresh installation starts MIU at Windows sign-in by default. For portable use, extract the entire ZIP and run `MIU-AI-PET.exe`. Both builds are unsigned. Check for updates in **Settings → About**.
 
 ### “Let’s watch the meteor shower.”
 

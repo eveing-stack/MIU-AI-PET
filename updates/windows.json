@@ -1,5 +1,9 @@
 {
   "schema": 1,
   "platform": "windows",
-  "stable": null
+  "stable": {
+    "version": "0.8.0",
+    "zh-CN": "MIU 首个 Windows 正式版。实时 3D 桌面伙伴支持中英文对话、Markdown 复制和思考强度调节。视频与音频工作台可对照缩略图和波形拖选片段。",
+    "en-US": "MIU’s first stable Windows release brings a real-time 3D desktop companion, chat in English and Chinese, Markdown copying and adjustable reasoning effort. Select clips using video thumbnails and audio waveforms on a single timeline."
+  }
 }
