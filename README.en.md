@@ -9,7 +9,9 @@
 
 MIU is a little digital cat that lives on your desktop. Click to talk through an idea. When you get back to work, MIU settles in for a nap.
 
-**V0.8.0 · Windows 11 x64** · [Download installer](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.8.0/MIU-AI-PET-V0.8.0-Setup-x64.exe) · [Portable ZIP](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.8.0/MIU-AI-PET-V0.8.0-Portable-x64.zip) · [Release notes and SHA-256](https://github.com/eveing-stack/MIU-AI-PET/releases/tag/windows-v0.8.0)
+**V0.8.1 · Windows 11 x64** · [Download installer](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.8.1/MIU-AI-PET-V0.8.1-Setup-x64.exe) · [Portable ZIP](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.8.1/MIU-AI-PET-V0.8.1-Portable-x64.zip) · [Release notes and SHA-256](https://github.com/eveing-stack/MIU-AI-PET/releases/tag/windows-v0.8.1)
+
+**What’s new** — Click a pasted screenshot to zoom in. Send it with your message, then start your next draft. Set separate image and video instructions in **Settings → Prompt rules**. By default you get just the prompt. MIU stays quiet when you hover and plays a sound when you click.
 
 A fresh installation starts MIU at Windows sign-in by default. For portable use, extract the entire ZIP and run `MIU-AI-PET.exe`. Both builds are unsigned. Check for updates in **Settings → About**.
 
@@ -36,7 +38,7 @@ Video thumbnails and audio waveforms share one timeline. Drag to select a range,
 
 ### Releases and feedback
 
-The first release is for **Windows 11 x64**. macOS (Apple Silicon) and Android versions are planned. Choose **Watch → Custom → Releases** to get release notifications.
+MIU is available for **Windows 11 x64**. macOS (Apple Silicon) and Android versions are planned. Choose **Watch → Custom → Releases** to get release notifications.
 
 With an online model, your chosen provider may receive your messages and selected files. When [reporting an issue](https://github.com/eveing-stack/MIU-AI-PET/issues/new), include your operating system, app version and steps to reproduce. Hide API keys, private conversations and local paths before sharing screenshots.
 

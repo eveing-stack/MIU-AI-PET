@@ -2,8 +2,8 @@
   "schema": 1,
   "platform": "windows",
   "stable": {
-    "version": "0.8.0",
-    "zh-CN": "MIU 首个 Windows 正式版。实时 3D 桌面伙伴支持中英文对话、Markdown 复制和思考强度调节。视频与音频工作台可对照缩略图和波形拖选片段。",
-    "en-US": "MIU’s first stable Windows release brings a real-time 3D desktop companion, chat in English and Chinese, Markdown copying and adjustable reasoning effort. Select clips using video thumbnails and audio waveforms on a single timeline."
+    "version": "0.8.1",
+    "zh-CN": "修复截图粘贴后预览空白和图片发送误报停止。图片与视频反推指令可分别设置，默认只输出提示词。桌面宠物仅在点击时发声。修复安装到 Codex 宠物库的问题。",
+    "en-US": "Fixes blank screenshot previews and incorrect stop messages when sending images. Set separate prompt rules for images and videos. Prompt requests now return plain text by default. Desktop pet sounds play only on click. Includes a fix for Codex pet installation."
   }
 }

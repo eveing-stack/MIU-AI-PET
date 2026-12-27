@@ -9,7 +9,9 @@
 
 MIU 是一只住在桌面上的电子猫。点一下，和它聊聊刚冒出来的想法。你忙的时候，它就在一旁安静地打个盹。
 
-**V0.8.0 · Windows 11 x64**　[下载安装包](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.8.0/MIU-AI-PET-V0.8.0-Setup-x64.exe) · [便携版 ZIP](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.8.0/MIU-AI-PET-V0.8.0-Portable-x64.zip) · [更新说明与 SHA-256](https://github.com/eveing-stack/MIU-AI-PET/releases/tag/windows-v0.8.0)
+**V0.8.1 · Windows 11 x64**　[下载安装包](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.8.1/MIU-AI-PET-V0.8.1-Setup-x64.exe) · [便携版 ZIP](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.8.1/MIU-AI-PET-V0.8.1-Portable-x64.zip) · [更新说明与 SHA-256](https://github.com/eveing-stack/MIU-AI-PET/releases/tag/windows-v0.8.1)
+
+**本次更新**　粘贴截图后可点开大图，发送时图片和文字一起进入对话。到「设置 → 反推指令」分别调整图片和视频的写法，默认直接输出提示词。鼠标经过宠物时保持安静，点击才有声音。
 
 安装版默认随 Windows 登录启动。便携版请完整解压后运行 `MIU-AI-PET.exe`。两个版本均未签名，可在「设置 → 关于」检查更新。
 
@@ -36,7 +38,7 @@ MIU 思考时眼睛会亮起来，十分钟没互动就会睡着。还可以把�
 
 ### 发布与反馈
 
-首个版本面向 **Windows 11 x64**。macOS（Apple Silicon）和 Android 版正在规划中。可在仓库右上角选择 **Watch → Custom → Releases** 订阅发布通知。
+当前支持 **Windows 11 x64**。macOS（Apple Silicon）和 Android 版正在规划中。可在仓库右上角选择 **Watch → Custom → Releases** 订阅发布通知。
 
 使用在线模型时，发送的消息和所选素材可能交由你配置的服务商处理。[提交反馈](https://github.com/eveing-stack/MIU-AI-PET/issues/new)时，请附上系统、版本和复现步骤，遮住 API 密钥、私人聊天与本地路径。
 
