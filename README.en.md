@@ -9,7 +9,7 @@
 
 MIU is a little digital cat that lives on your desktop. Click to talk through an idea. When you get back to work, MIU settles in for a nap.
 
-**Windows V0.8.0 is in development.** No public downloads yet. The installer and portable edition will appear in [Releases](https://github.com/eveing-stack/MIU-AI-PET/releases).
+**Windows V0.8.0 is in development.** The installer and portable ZIP will be available in [Releases](https://github.com/eveing-stack/MIU-AI-PET/releases).
 
 ### “Let’s watch the meteor shower.”
 
@@ -22,7 +22,7 @@ Start a conversation in a floating bubble and pick it up in the main window. Add
 
 ### A wink, a smile, a little nap
 
-MIU lights up while thinking and falls asleep after ten quiet minutes. Pick a favorite expression and send it as a sticker.
+MIU lights up while thinking and dozes off after ten quiet minutes. Send a favorite expression as a sticker.
 
 <img src="assets/role-en.webp" width="100%" alt="Live character preview and sticker collection in the Windows app">
 
@@ -38,7 +38,7 @@ The first release is for **Windows 11 x64**. macOS (Apple Silicon) and Android v
 
 With an online model, your chosen provider may receive your messages and selected files. When [reporting an issue](https://github.com/eveing-stack/MIU-AI-PET/issues/new), include your operating system, app version and steps to reproduce. Hide API keys, private conversations and local paths before sharing screenshots.
 
-These screenshots show a Windows development build with sample conversations. Application source code is not public yet.
+Screenshots show the Windows development build with sample chats. The source code is still private.
 
 <img src="assets/cast.webp" width="100%" alt="Six MIU expressions, from a wink to a nap">
 
