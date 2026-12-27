@@ -1,46 +1,45 @@
-<div align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/hero-en-night.webp">
+  <img src="assets/hero-en.webp" width="100%" alt="MIU AI PET · Your desktop AI companion">
+</picture>
 
-# MIU AI PET
+<p align="center">
+  <a href="README.md">简体中文</a> · <strong>English</strong> · <a href="https://github.com/eveing-stack/MIU-AI-PET/releases">Releases</a> · <a href="https://github.com/eveing-stack/MIU-AI-PET/issues">Feedback</a>
+</p>
 
-A desktop companion for conversations and creative work
+MIU is a little digital cat that lives on your desktop. Click to talk through an idea. When you get back to work, MIU settles in for a nap.
 
-[简体中文](README.md)　 · 　[Releases](https://github.com/eveing-stack/MIU-AI-PET/releases)　 · 　[Feedback](https://github.com/eveing-stack/MIU-AI-PET/issues)
+**Windows V0.8.0 is in development.** No public downloads yet. The installer and portable edition will appear in [Releases](https://github.com/eveing-stack/MIU-AI-PET/releases).
 
-</div>
+### “Let’s watch the meteor shower.”
 
-![MIU watching a meteor shower over a lake](assets/miu-wish.png)
+Start a conversation in a floating bubble and pick it up in the main window. Add an image or a document, then copy a sentence or the full reply in Markdown.
 
-> What's on your mind today?
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/chat-en-night.webp">
+  <img src="assets/chat-en.webp" width="100%" alt="Chat in MIU for Windows with the conversation list and reasoning level selector">
+</picture>
 
-MIU is a little digital cat that naps on your desktop. Click to start a conversation, or let MIU float quietly beside your work.
+### A wink, a smile, a little nap
 
-## Spend time with MIU
+MIU lights up while thinking and falls asleep after ten quiet minutes. Pick a favorite expression and send it as a sticker.
 
-- **Chat** in a floating bubble, then pick up the conversation in the main window. Your chat history stays on this device.
-- **Collect ideas** from images and documents. Copy a single prompt or a complete Markdown reply.
-- **Explore a clip** with video thumbnails and an audio waveform on the same timeline. Drag to select a range and extract frames.
-- **Make it yours** with a custom model endpoint, adjustable reasoning effort, light and dark themes, and English or Chinese menus.
+<img src="assets/role-en.webp" width="100%" alt="Live character preview and sticker collection in the Windows app">
 
-![Windows development preview in dark mode](assets/windows-preview.png)
+### Keep the frame where the sky lights up
 
-## Availability
+Video thumbnails and audio waveforms share one timeline. Drag to select a range, follow the playhead, then export frames, audio or subtitles.
 
-| Platform | Status |
-| --- | --- |
-| Windows 11 · x64 | V0.8.0 in development |
-| macOS · Apple Silicon | Planned |
-| Android | Planned |
+<img src="assets/studio-en.webp" width="100%" alt="Media Studio showing the meteor shower, synced timeline and extracted frames">
 
-There are no public installers yet. Download links and release notes will appear in [Releases](https://github.com/eveing-stack/MIU-AI-PET/releases). Choose **Watch → Custom → Releases** to get notified when a build is available.
+### Releases and feedback
 
-## Privacy and feedback
+The first release is for **Windows 11 x64**. macOS (Apple Silicon) and Android versions are planned. Choose **Watch → Custom → Releases** to get release notifications.
 
-When you use an online model, your messages and selected files may be sent to the provider you configure. Review sensitive material before sending it.
+With an online model, your chosen provider may receive your messages and selected files. When [reporting an issue](https://github.com/eveing-stack/MIU-AI-PET/issues/new), include your operating system, app version and steps to reproduce. Hide API keys, private conversations and local paths before sharing screenshots.
 
-[Report an issue or suggest a feature](https://github.com/eveing-stack/MIU-AI-PET/issues/new). Include your operating system, MIU version and steps to reproduce the issue. Remove API keys, private conversations and local paths from screenshots before posting.
+These screenshots show a Windows development build with sample conversations. Application source code is not public yet.
 
-This repository hosts product previews, releases and feedback. The application source code is not public yet.
+<img src="assets/cast.webp" width="100%" alt="Six MIU expressions, from a wink to a nap">
 
----
-
-Copyright © 2026 EVEING
+<p align="center"><sub>MIU AI PET &nbsp;·&nbsp; Copyright © 2026 EVEING</sub></p>

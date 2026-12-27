@@ -1,46 +1,45 @@
-<div align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/hero-night.webp">
+  <img src="assets/hero.webp" width="100%" alt="MIU AI PET · 住在桌面上的 AI 伙伴">
+</picture>
 
-# MIU AI PET
+<p align="center">
+  <strong>简体中文</strong> · <a href="README.en.md">English</a> · <a href="https://github.com/eveing-stack/MIU-AI-PET/releases">版本</a> · <a href="https://github.com/eveing-stack/MIU-AI-PET/issues">反馈</a>
+</p>
 
-陪你聊天、整理灵感的桌面 AI 伙伴
+MIU 是一只住在桌面上的电子猫。点一下，和它聊聊刚冒出来的想法。你忙的时候，它就在一旁安静地打个盹。
 
-[English](README.en.md)　 · 　[版本发布](https://github.com/eveing-stack/MIU-AI-PET/releases)　 · 　[问题反馈](https://github.com/eveing-stack/MIU-AI-PET/issues)
+**Windows V0.8.0 正在开发中。** 暂未开放下载，首版将在[发布页](https://github.com/eveing-stack/MIU-AI-PET/releases)提供安装版和便携版。
 
-</div>
+### 「一起看流星雨吧。」
 
-![MIU 在湖面上陪你看一场流星雨](assets/miu-wish.png)
+从桌面气泡聊到主窗口。发图片和文档，选一句话复制，或一键复制整篇 Markdown 回复。
 
-> 今天想聊点什么呢？
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/chat-night.webp">
+  <img src="assets/chat.webp" width="100%" alt="MIU 实机预览，聊天、会话列表和输入区的思考强度调节">
+</picture>
 
-MIU 是一只会在桌面上打盹的电子猫。想说话时，点一下它就能打开对话。想专心工作时，让它安静地待在一旁。
+### 会眨眼，也会犯困
 
-## 和 MIU 一起做什么
+MIU 思考时眼睛会亮起来，十分钟没人陪它玩就会睡着。喜欢它眨眼的样子？发一张贴纸吧。
 
-- **聊几句**　从桌面气泡接着上次的话题聊，也可以打开主窗口，翻看本机保存的会话。
-- **整理灵感**　把图片或文档放进对话，提取要点，复制一段提示词或整篇 Markdown 回复。
-- **看一段素材**　在同一条时间线上对照视频缩略图和音频波形，拖动选区，提取需要的画面。
-- **定制你的伙伴**　选择模型和服务地址，调节思考强度，切换中文、英文和深浅外观。
+<img src="assets/role.webp" width="100%" alt="角色预览和表情贴纸窗口，展示云端观景舱、动作和贴纸收藏">
 
-![MIU Windows 版深色主界面，开发中画面](assets/windows-preview.png)
+### 把流星划过的那一帧留下来
 
-## 版本与下载
+沿着缩略图和音频波形拖选片段，跟着播放线找到想要的瞬间，再导出画面、音频或字幕。
 
-| 平台 | 进度 |
-| --- | --- |
-| Windows 11 · x64 | V0.8.0 开发中 |
-| macOS · Apple Silicon | 规划中 |
-| Android | 规划中 |
+<img src="assets/studio.webp" width="100%" alt="深色模式下的视频与音频工作台，时间线与导出的流星雨分镜">
 
-目前还没有公开安装包。首版发布后，可在 [Releases](https://github.com/eveing-stack/MIU-AI-PET/releases) 查看更新说明和适合你设备的下载文件。也可以在仓库右上角选择 **Watch → Custom → Releases** 订阅发布通知。
+### 发布与反馈
 
-## 使用与反馈
+首个版本面向 **Windows 11 x64**。macOS（Apple Silicon）和 Android 版正在规划中。可在仓库右上角选择 **Watch → Custom → Releases** 订阅发布通知。
 
-接入在线模型后，发送的消息和所选素材可能交由你配置的服务商处理。请先检查素材里是否有敏感信息。
+使用在线模型时，发送的消息和所选素材可能交由你配置的服务商处理。[提交反馈](https://github.com/eveing-stack/MIU-AI-PET/issues/new)时，请附上系统、版本和复现步骤，遮住 API 密钥、私人聊天与本地路径。
 
-遇到问题或有新想法，欢迎[提交反馈](https://github.com/eveing-stack/MIU-AI-PET/issues/new)。请注明系统、MIU 版本和复现步骤。公开截图前请遮住 API 密钥、私人聊天和本地路径。
+界面截图来自 Windows 开发版，对话为演示内容。应用源码暂未公开。
 
-本仓库用于产品展示、版本发布和反馈。应用源码暂未公开。
+<img src="assets/cast.webp" width="100%" alt="MIU 的六种表情，从眨眼到睡着">
 
----
-
-Copyright © 2026 EVEING
+<p align="center"><sub>MIU AI PET &nbsp;·&nbsp; Copyright © 2026 EVEING</sub></p>
