@@ -58,7 +58,7 @@ internal sealed class RealtimePet : IDisposable {
     readonly float[] pose;
     WriteableBitmap buffer,spare;
     int misses;
-    double time,angle,velocity,lastX,release=10;
+    double time,angle,velocity,lastX,lastY,release=10,earBend,earRate,lift,liftRate,swing,swingRate;
     bool held;
     static readonly double[] blinks={2.8,6.6,6.94,10.4,14.3,17.65};
     internal bool Ready=>device!=IntPtr.Zero;
@@ -73,7 +73,7 @@ internal sealed class RealtimePet : IDisposable {
     }
     public void Dispose(){sharedSize=0;if(Ready){ReleasePet(device);device=IntPtr.Zero;}buffer=spare=null;Presented=false;}
     internal void Motion(string state,double age,double dt,double speed,double amplitude,
-                         double x,double y,bool drag,double screenX,bool animate){
+                         double x,double y,bool drag,double screenX,bool animate,double screenY=0){
         dt=Clamp(dt,.001,.08);
         if(animate)time+=dt*speed;
         double t=animate?time:0;
@@ -110,8 +110,19 @@ internal sealed class RealtimePet : IDisposable {
             if(distance<.119)blink=.05+.95*Pow(Sin(distance*PI/.238),2);
         }
         if(held&&!drag)release=0;
-        double pull=drag&&held?Clamp((lastX-screenX)/dt*.00022,-.24,.24):0;
-        held=drag;lastX=screenX;release+=dt;
+        double pull=animate&&drag&&held?Clamp((lastX-screenX)/dt*.00022,-.24,.24):0;
+        double vertical=animate&&drag&&held?Clamp((screenY-lastY)/dt*.00014,-.16,.16):0;
+        held=drag;lastX=screenX;lastY=screenY;release+=dt;
+        // The ear tips lag behind the shell and settle at a different frequency.
+        for(int i=0;i<5;i++){
+            void Spring(ref double x,ref double v,double target,double stiffness,double damping){
+                v+=((target-x)*stiffness-damping*v)*dt/5;
+                x+=v*dt/5;
+            }
+            Spring(ref lift,ref liftRate,vertical,206,14);
+            Spring(ref swing,ref swingRate,pull,286,16);
+            Spring(ref earBend,ref earRate,-.85*vertical+.42*Abs(pull),424,17);
+        }
         // Damped angular spring, substepped for slow displays.
         double roll=pull+.018*Sin(t*1.83)+x*.043;
         if(state=="Confused"||state=="Curious")roll+=.155;
@@ -139,8 +150,8 @@ internal sealed class RealtimePet : IDisposable {
         void To(int i,double value,double rate=11)=>pose[i]+=(float)((value-pose[i])*(animate?1-Exp(-dt*rate):1));
         pose[1]=(float)(t%3600);
         To(2,.26*x+.025*Sin(t*.79),7);To(3,.19*y+.022*Cos(t*1.65)-(sleepy?.102:0),sleepy?2.7:8);
-        pose[4]=animate?(float)angle:0;To(5,animate?rise-.056*bounce:0,22);
-        To(6,animate?1+.009*Sin(t*2.4)+(drag?.042:0)-.045*bounce:1,20);
+        pose[4]=animate?(float)angle:0;To(5,animate?rise-.056*bounce+.41*lift:0,22);
+        To(6,animate?1+.009*Sin(t*2.4)+(drag?.042:0)-.045*bounce+.19*lift:1,20);
         if(state=="WakeUp")blink*=.08+.92*S(age/.44);
         pose[7]=(float)blink;
         To(8,sad?-.72:state=="Angry"||sleepy?0:happy?1.15:1);
@@ -148,14 +159,14 @@ internal sealed class RealtimePet : IDisposable {
         To(10,wink,18);To(11,state=="Angry"?1:state=="Confused"?-.64:0);
         To(12,happy||wink>0?1:.23);To(13,state=="Speaking"?1:0);
         To(14,smart?1:0);To(15,sleepy?1:0,sleepy?2.15:7);
-        To(17,happy?1:0);To(16,sad||sleepy?.35:alert||happy?-.105:0,sleepy?2.65:11);
+        To(17,happy?1:0);To(16,(sad||sleepy?.35:alert||happy?-.105:0)+(animate?earBend:0),sleepy?2.65:22);
         To(18,x,23);To(19,y,23);
         To(20,state=="Happy"?Pulse(age%4,.16,1.22,.21):0,16);
         To(21,state is "Excited" or "Success"?1:0,14);
         To(22,state=="Working"?1:state=="Seeing"?.6:0);
         To(23,state=="Listening"?1:0);
         To(24,sad?1:0);To(25,state=="Surprised"?1:0);
-        To(26,animate?Clamp(.55*pull+.049*x+.09*Sin(age*9)*Exp(-age*1.4),-.22,.22):0);
+        To(26,animate?Clamp(.77*swing+.049*x+.09*Sin(age*9)*Exp(-age*1.4),-.22,.22):0);
         To(27,state=="Greeting"||state=="Wink"?1:0);
     }
     internal bool Sticker(string id,double t,int size){

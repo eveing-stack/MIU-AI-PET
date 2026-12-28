@@ -17,7 +17,7 @@ sealed partial class Desk {
         try{light=Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize","AppsUseLightTheme",1) as int? ?? 1;}
         catch(Exception ex) when(ex is System.IO.IOException or UnauthorizedAccessException){}
         dark=ResolveDark(s.Get("theme"),light);
-        Material.Dark=dark;
+        Material.Dark=dark;BubbleMotion.Reduced=s.Bool("reduceMotion");
     }
     IntPtr ThemeMessage(IntPtr hwnd,int msg,IntPtr w,IntPtr l,ref bool handled){
         if(msg==0x24&&l!=IntPtr.Zero){FitMonitor(hwnd,l);handled=true;return IntPtr.Zero;}
@@ -86,7 +86,7 @@ sealed partial class Desk {
         return surface;
     }
     static void Enter(UIElement target){
-        if(!SystemParameters.ClientAreaAnimation||RenderCapability.Tier==0)return;
+        if(!BubbleMotion.Animate||RenderCapability.Tier==0)return;
         var move=new TranslateTransform();target.RenderTransform=move;
         move.BeginAnimation(TranslateTransform.YProperty,new DoubleAnimation(6,0,TimeSpan.FromMilliseconds(210)){EasingFunction=new CubicEase{EasingMode=EasingMode.EaseOut},FillBehavior=FillBehavior.Stop});
         Material.Fade(target,170,.55);

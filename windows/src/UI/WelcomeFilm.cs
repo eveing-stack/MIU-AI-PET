@@ -18,7 +18,8 @@ namespace Miu;
 sealed partial class Desk {
     Image welcomePortrait;
     WelcomeFilm welcome;
-    internal void PlayWelcome(){
+    internal void PlayWelcome()=>PlayWelcome(false);
+    internal void PlayWelcome(bool first){
         if(welcome!=null||!IsVisible)return;
         dismissOverlay?.Invoke();
         var previous=Keyboard.FocusedElement;
@@ -29,6 +30,7 @@ sealed partial class Desk {
             root.IsHitTestVisible=true;RevealDesk(WelcomeMotion.Duration);
             if(previous is UIElement {IsVisible:true} control&&IsVisible)control.Focus();
             if(failed)Note("无法启动 3D 欢迎动画，请检查显卡驱动。");
+            if(first||welcomePackage082!=null)FirstSteps082();
         };
         root.IsHitTestVisible=false;glassScene.Children.Add(film);film.Focus();
     }

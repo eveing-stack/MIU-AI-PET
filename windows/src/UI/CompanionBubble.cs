@@ -87,11 +87,11 @@ sealed partial class CompanionBubble : Window
         BuildInteractions(outer,header);
         Row(well,2);
         engine.Desk.BindShared326(compose,outer,strip);
-        keys=ChatKeys326.Bind(compose,e.S,Submit,()=>ChatKeys326.Recent(e),Stop);compose.TextChanged+=(_,_)=>Sync();
+        keys=ChatKeys326.Bind(compose,e.S,Submit,()=>ChatKeys326.Recent(e),Stop);compose.Text=engine.Desk.SavedDraft082();compose.TextChanged+=(_,_)=>{engine.Desk.SetDraft082(engine.Books.Session,compose.Text,compose);Sync();};
         paintClock=new DispatcherTimer(DispatcherPriority.Background){Interval=TimeSpan.FromMilliseconds(80)};paintClock.Tick+=(_,_)=>{paintClock.Stop();PaintReply();};
         PreviewKeyDown+=(_,k)=>{if(k.Key==Key.Escape && !keys.OwnsEscape && Keyboard.Modifiers==ModifierKeys.None){k.Handled=true;Dismiss();}};
         IsVisibleChanged+=(_,_)=>{PetChanged();if(!IsVisible){paintClock.Stop();FinishMotion();}else{ApplySurface();Present();PaintReply();}};
-        Closing+=(_,k)=>{if(!e.Shutting && !Dispatcher.HasShutdownStarted){k.Cancel=true;Hide();}};Closed+=(_,_)=>{Watch(null);paintClock.Stop();};
+        Closing+=(_,k)=>{if(!e.Shutting && !Dispatcher.HasShutdownStarted){k.Cancel=true;Hide();}};Closed+=(_,_)=>{Watch(null);paintClock.Stop();FinishMotion();};
         SizeChanged+=(_,_)=>{hint.Visibility=ActualWidth>=365?Visibility.Visible:Visibility.Collapsed;
             bool compact=ActualHeight<251;
             frame.Padding=compact?new Thickness(11,5,11,5):new Thickness(13,8,13,9);
@@ -109,9 +109,9 @@ sealed partial class CompanionBubble : Window
         if(MinHeight==min)return;
         MinHeight=min;if(IsVisible)SchedulePlace();
     }
-    void ToggleSize(){if(expanded)large=RenderSize;else small=RenderSize;expanded=!expanded;var s=expanded?large:small;Width=s.Width;Height=s.Height;Glyph(expand,expanded?"\uE73F":"\uE740",expanded?"收起气泡":"展开气泡");Place();PersistGeometry();compose.Focus();if(!Dismissing)BubbleMotion.Open(surface,pop,true);}
+    void ToggleSize(){if(expanded)large=RenderSize;else small=RenderSize;expanded=!expanded;var s=expanded?large:small;Width=s.Width;Height=s.Height;Glyph(expand,expanded?"\uE73F":"\uE740",expanded?"收起气泡":"展开气泡");Place();PersistGeometry();compose.Focus();if(!Dismissing)Present(true);}
     void Menu(){var m=new ContextMenu{PlacementTarget=more,Placement=PlacementMode.Top,Resources=Resources,FontFamily=FontFamily};void Item(string text,Action a){var i=new MenuItem{Header=Words.T(text)};i.Click+=(_,_)=>a();m.Items.Add(i);}if(customOffset)Item("恢复默认停靠位置",FollowPetAgain);Item("选择图片…",()=>SharedAttachments326.Pick(engine,true));Item("附件库",()=>SharedAttachments326.Open(engine));Item("在聊天中继续",()=>Transfer("聊天"));Item("对话历史",()=>Transfer("历史"));Item("转为任务草稿",()=>Transfer("Codex"));Item("复制最新回复",()=>Copy(lastRole=="assistant"&&!engine.Busy?lastBody:last));Item("复制会话",()=>ChatCopy.Session(engine.Books,CopyNotice));m.Items.Add(new Separator());var ctrl=new MenuItem{Header=Words.English?"Send with Ctrl+Enter":"Ctrl+Enter 也发送",IsCheckable=true,IsChecked=ChatKeys326.CtrlSends(engine.S)};ctrl.Click+=(_,_)=>{engine.S.S[ChatKeys326.Setting]=ctrl.IsChecked;engine.S.Save();};m.Items.Add(ctrl);m.IsOpen=true;}
-    internal void Transfer(string target){string t=compose.Text;Hide();engine.Desk.FromBubble326(t,target);if(compose.Text==t)compose.Clear();}
+    internal void Transfer(string target){string t=compose.Text;Hide();engine.Desk.FromBubble326(t,target);if(target=="Codex"&&compose.Text==t)compose.Clear();}
     void Stop(){if(engine.Voice.Recording)engine.CancelRecording();else if(engine.Busy)engine.ChatCancel.Cancel();Sync();}
     internal async void Submit(){string sid=engine.Books.Session,t=compose.Text;if(submitting||engine.Busy||engine.Voice.Recording||(!engine.Desk.HasShared326(sid)&&string.IsNullOrWhiteSpace(t)))return;submitting=true;
         try{engine.Mode="Chat";if(await engine.Desk.SendShared326(sid,t,()=>{if(engine.Books.Session==sid&&compose.Text==t)compose.Clear();}))return;
@@ -135,7 +135,7 @@ sealed partial class CompanionBubble : Window
     public void Sync(){if(keys==null)return;bool rec=engine.Voice.Recording,busy=engine.Busy,stoppable=rec||busy;if(lastStop!=stoppable){Glyph(send,stoppable?"\uE71A":"\uE724",stoppable?"停止":"发送",true);lastStop=stoppable;}if(lastRecording!=rec){Glyph(mic,"\uE720",rec?"结束录音":"开始录音");lastRecording=rec;}
         send.IsEnabled=stoppable||(!submitting&&(!string.IsNullOrWhiteSpace(compose.Text)||engine.Desk.HasShared326(engine.Books.Session)));mic.IsEnabled=!busy;attach.IsEnabled=!stoppable;
         status.Text=Words.T(rec?"正在录音":busy?"正在回复…":"桌面伙伴");UpdateHint();hint.Text=stoppable?"Ctrl + .":Words.T("Enter 发送");
-        if(IsVisible && (engine.WaitingForReply||thinking.Visibility==Visibility.Visible||!string.IsNullOrEmpty(lastMedia))){
+        if(IsVisible && (engine.WaitingForReply||thinking.Visibility==Visibility.Visible||lastRole=="user"||interrupted082||retryMedia.Visibility==Visibility.Visible)){
             ShowPending();if(following)BottomLater();
         }
         if(!busy&&!formatted&&IsVisible){dirty=true;PaintReply();}}

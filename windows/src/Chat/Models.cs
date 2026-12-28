@@ -134,7 +134,15 @@ sealed partial class Models:IDisposable
         string result=acc.ToString();if(string.IsNullOrWhiteSpace(result))throw new IOException("未收到可显示文本。");if(effort!=target)effortOverrides[effortKey]=effort;
         LastMode=mode;LastSse=sse;LastUsage=usage;History.Success(scope,api,mode,sse,usage,sw.ElapsedMilliseconds,kind!="probe-image"||ProviderCheck.IsRed(result));return result;}}
         catch(OperationCanceledException ex)when(timeout.IsCancellationRequested&&!ct.IsCancellationRequested){
-            throw new TimeoutException(WorkView.L("模型响应超时，请重试。","The model timed out. Try again."),ex);
+            var timed=new TimeoutException(WorkView.L("模型响应超时，请重试。","The model timed out. Try again."),ex);
+            Failed(timed);throw timed;
+        }catch(Exception ex)when(ex is IOException or HttpRequestException or JsonException){
+            Failed(ex);throw;
+        }
+        void Failed(Exception ex){
+            if(probe||ct.IsCancellationRequested)return;
+            try{History.Status(scope,api,false,ex is JsonException?WorkView.L("未能读取模型的回复。","Could not read this response."):Data.Short(Engine.Friendly082(ex),150));}
+            catch(Exception x)when(x is IOException or UnauthorizedAccessException){}
         }
         }}throw new IOException("未发现兼容的模型接口。");}
     public async Task<string> Transcribe(byte[] wav,CancellationToken ct){var m=s.Get("stt");if(m=="")throw new InvalidOperationException("请填写 STT 模型。");var bytes=(byte[])wav.Clone();var q=new PermissionRequest(Scope(m,"audio"),Convert.ToHexString(SHA256.HashData(bytes)),"发送本次录音 · "+bytes.Length+" 字节");var multi=new MultipartFormDataContent();multi.Add(new StringContent(m),"model");var audio=new ByteArrayContent(bytes);audio.Headers.ContentType=new MediaTypeHeaderValue("audio/wav");multi.Add(audio,"file","speech.wav");var (r,_)=await Send(q,null,"audio/transcriptions",HttpMethod.Post,multi,3000,ct,()=>{if(m!=s.Get("stt"))throw new OperationCanceledException();});using(r){if(!r.IsSuccessStatusCode)throw new IOException("STT HTTP "+(int)r.StatusCode);var text=U.S(JsonNode.Parse(await r.Content.ReadAsStringAsync(ct)),"text");return text.Trim()!=""?text:throw new IOException("未收到转写文本。");}}

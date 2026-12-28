@@ -17,7 +17,7 @@ internal sealed class StickerPlayer:Grid {
  string mood;
  bool fallback;
  bool StartLive(StickerAsset asset){
-    if(fallback||!asset.Builtin||!e.Realtime||!SystemParameters.ClientAreaAnimation)return false;
+    if(fallback||!asset.Builtin||!e.Realtime||!BubbleMotion.Animate)return false;
     if(!visible.TryGetValue(id,out var clip)){
         if(visible.Count>=6)return false;
         clip=new Clip();
@@ -39,7 +39,7 @@ internal sealed class StickerPlayer:Grid {
         clip.Size=Math.Clamp(Math.Max(pixels,clip.Size),256,768);
         clip.Renderer.Sticker(mood,now,clip.Size);
     }
-    if(!clip.Renderer.Ready||!SystemParameters.ClientAreaAnimation||!e.Realtime){
+    if(!clip.Renderer.Ready||!BubbleMotion.Animate||!e.Realtime){
         fallback=true;Stop();Sync();return;
     }
     if(clip.Renderer.Frame is { } frame){
@@ -54,5 +54,5 @@ internal sealed class StickerPlayer:Grid {
     }
     tick.Stop();loading?.Cancel();loading=null;}
  async void Sync(){if(!OnScreen()){Stop();return;}if(live!=null)return;if(data==null){if(loading!=null)return;var c=loading=new();try{var a=e.Get(id);if(a==null)throw new System.IO.FileNotFoundException();if(StartLive(a)){ToolTip=a.Name;AutomationProperties.SetName(this,"MIU · "+a.Name);return;}
-    var frames=await e.LoadAsync(a,c.Token);if(c.IsCancellationRequested)return;data=frames;current=0;image.Source=data.Images[0];label.Visibility=Visibility.Collapsed;ToolTip=a.Name;AutomationProperties.SetName(this,"表情："+a.Name);}catch(OperationCanceledException){return;}catch(Exception){if(!c.IsCancellationRequested){label.Text="[表情不可用]";label.Visibility=Visibility.Visible;AutomationProperties.SetName(this,label.Text);}return;}finally{if(loading==c)loading=null;c.Dispose();}}if(OnScreen()&&data.Images.Count>1&&!tick.IsEnabled&&SystemParameters.ClientAreaAnimation){tick.Interval=TimeSpan.FromMilliseconds(data.Delays[current]);tick.Start();}}
+    var frames=await e.LoadAsync(a,c.Token);if(c.IsCancellationRequested)return;data=frames;current=0;image.Source=data.Images[0];label.Visibility=Visibility.Collapsed;ToolTip=a.Name;AutomationProperties.SetName(this,"表情："+a.Name);}catch(OperationCanceledException){return;}catch(Exception){if(!c.IsCancellationRequested){label.Text="[表情不可用]";label.Visibility=Visibility.Visible;AutomationProperties.SetName(this,label.Text);}return;}finally{if(loading==c)loading=null;c.Dispose();}}if(OnScreen()&&data.Images.Count>1&&!tick.IsEnabled&&BubbleMotion.Animate){tick.Interval=TimeSpan.FromMilliseconds(data.Delays[current]);tick.Start();}}
 }

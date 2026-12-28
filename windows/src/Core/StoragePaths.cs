@@ -46,22 +46,22 @@ sealed class StoragePaths
         try {var attrs=File.GetAttributes(p);if((attrs&FileAttributes.ReparsePoint)!=0) throw new IOException("不支持链接或云占位路径："+p);}
         catch(FileNotFoundException){}catch(DirectoryNotFoundException){} }}
     [DllImport("cldapi.dll",CharSet=CharSet.Unicode)] static extern int CfGetSyncRootInfoByPath(string path,int info,byte[] buffer,uint size,out uint used);
-    internal static void Local(string p){p=Full(p);var root=Path.GetPathRoot(p);if(root.StartsWith(@"\\")||new DriveInfo(root).DriveType!=DriveType.Fixed)throw new IOException("活库必须在本机固定磁盘；网络目录可用作快照目标。");
-        Plain(p);var tokens=p.Split('\\','/');if(tokens.Any(x=>new[]{"OneDrive","Dropbox","Google Drive","GoogleDrive","iCloudDrive","iCloud Drive","Box Sync","SynologyDrive","百度网盘","坚果云"}.Any(n=>Compare.Equals(x,n)||x.StartsWith(n+" - ",StringComparison.OrdinalIgnoreCase))))throw new IOException("同步目录只能用作快照目标。");
-        foreach(var name in new[]{"OneDrive","OneDriveConsumer","OneDriveCommercial","Dropbox"})if(Environment.GetEnvironmentVariable(name) is string env&&Path.IsPathFullyQualified(env)&&Inside(p,env))throw new IOException("同步目录只能用作快照目标。");
+    internal static void Local(string p){p=Full(p);var root=Path.GetPathRoot(p);if(root.StartsWith(@"\\")||new DriveInfo(root).DriveType!=DriveType.Fixed)throw new IOException("活库必须在本机固定磁盘；网络目录可用作备份保存位置。");
+        Plain(p);var tokens=p.Split('\\','/');if(tokens.Any(x=>new[]{"OneDrive","Dropbox","Google Drive","GoogleDrive","iCloudDrive","iCloud Drive","Box Sync","SynologyDrive","百度网盘","坚果云"}.Any(n=>Compare.Equals(x,n)||x.StartsWith(n+" - ",StringComparison.OrdinalIgnoreCase))))throw new IOException("同步目录只能用作备份保存位置。");
+        foreach(var name in new[]{"OneDrive","OneDriveConsumer","OneDriveCommercial","Dropbox"})if(Environment.GetEnvironmentVariable(name) is string env&&Path.IsPathFullyQualified(env)&&Inside(p,env))throw new IOException("同步目录只能用作备份保存位置。");
         string existing=p;while(!Directory.Exists(existing))existing=Path.GetDirectoryName(existing)??throw new IOException("找不到本机卷");
         var hr=CfGetSyncRootInfoByPath(existing,0,new byte[4096],4096,out _);
-        if(hr>=0||hr==unchecked((int)0x8007007a)||hr==unchecked((int)0x800700ea))throw new IOException("Windows 同步根不能保存活动资料库；请设为快照目标。");
+        if(hr>=0||hr==unchecked((int)0x8007007a)||hr==unchecked((int)0x800700ea))throw new IOException("Windows 同步根不能保存活动资料库；请设为备份保存位置。");
         if(hr!=unchecked((int)0x80070001)&&hr!=unchecked((int)0x80070178)&&hr!=unchecked((int)0x80070195)&&hr!=unchecked((int)0x80070186)&&hr!=unchecked((int)0x80070032)&&hr!=unchecked((int)0x80070490))throw new IOException($"无法确认同步状态（{hr:X8}）");}
     internal IEnumerable<string> Protected(){yield return Config;yield return Path.Combine(MachineRoot,"credentials");yield return Path.Combine(MachineRoot,"permissions");foreach(var n in new[]{".codex",".ssh",".aws",".azure"})yield return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),n);
         foreach(var name in new[]{"isolated-browser","browser-profile"})yield return Path.Combine(DefaultRoot,name);}
     static bool ProtectedLocation(string p)=>p.Split('\\','/').Any(x=>ForbiddenLeaf(x)||x.Equals("User Data",StringComparison.OrdinalIgnoreCase)||x.Equals("System32",StringComparison.OrdinalIgnoreCase));
     void Validate(){if(overrides.Keys.Any(k=>k!=RootKey&&k!=SnapshotKey&&!Items.Any(i=>i.Key==k)))throw new IOException("未知存储类别");
         Local(Root);if(Same(Root,Path.GetPathRoot(Root))||(!Same(Root,DefaultRoot)&&ProtectedLocation(Root)))throw new IOException("请选择磁盘内的专用目录");
-        if(!Same(Root,DefaultRoot)&&Protected().Any(p=>Overlap(Root,p)))throw new IOException("不能将本机配置或私密资料目录作为存储根");
+        if(!Same(Root,DefaultRoot)&&Protected().Any(p=>Overlap(Root,p)))throw new IOException(WorkView.L("请选择其他文件夹，资料不能保存在本机配置或私密资料文件夹中。","Choose a different folder. This one contains settings or private data."));
         for(int i=0;i<Items.Length;i++){var k=Items[i].Key;var d=Dir(k);Local(d);if(ProtectedLocation(d)||Same(d,Root)||Same(d,Path.GetPathRoot(d))||Protected().Any(p=>Overlap(d,p)))throw new IOException("请为资料类别选择独立子目录");
             for(int j=0;j<i;j++)if(Overlap(d,Dir(Items[j].Key))&&!(Database(k)!=null&&Database(Items[j].Key)!=null&&Same(d,Dir(Items[j].Key))))throw new IOException("分项目录不能嵌套或共用");}
-        if(overrides.ContainsKey(SnapshotKey)){var d=Full(SnapshotRoot);if(Protected().Any(x=>Overlap(d,x))||Items.Any(i=>i.Key!="backups"&&Overlap(d,Dir(i.Key))))throw new IOException("快照目标应与活动资料分开");}}
+        if(overrides.ContainsKey(SnapshotKey)){var d=Full(SnapshotRoot);if(Protected().Any(x=>Overlap(d,x))||Items.Any(i=>i.Key!="backups"&&Overlap(d,Dir(i.Key))))throw new IOException("备份保存位置应与活动资料分开");}}
     internal IEnumerable<(string Rel,string Path)> Files(string key){var dir=Dir(key);if(!Directory.Exists(dir))yield break;Plain(dir);
         if(Database(key) is string db){var f=Path.Combine(dir,db);Plain(f);if(File.Exists(f))yield return(db,f);yield break;}
         if(Database(key)==null&&Protected().Any(x=>Overlap(dir,x)))throw new IOException("目录包含本机私密资料");

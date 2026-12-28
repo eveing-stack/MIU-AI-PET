@@ -26,6 +26,8 @@ def stage(base, old_manifest, root, out):
     for n,h in ff.items():cp(n,root/n,h)
     for n in (*r['MEDIA'],r['ICON'],'version.json',*('scripts/'+s+'.ps1' for s in r['RUNTIME_SCRIPTS'])):cp(n,root/n)
     for n,h in r['PDFPIG_HASHES'].items():cp(n,base/n,h)
+    cp('MIU-LICENSE.txt',root/'LICENSE')
+    cp('THIRD-PARTY-NOTICES.txt',root/'THIRD-PARTY-NOTICES.txt')
     cp('PdfPig-LICENSE.txt',root/'scripts/PdfPig-LICENSE.txt',r['PDFPIG_LICENSE_SHA'])
     d=r['load'](r['checked'](base/deps));t=d['targets'][d['runtimeTarget']['name']];key=next(k for k in t if k.startswith(app+'/'));oldkey=key
     r['need'](len(t)==1 and set(d['libraries'])=={key},'This fallback requires the project-only portable runtime layout')

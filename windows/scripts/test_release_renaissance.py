@@ -44,8 +44,8 @@ class ReleaseTests(unittest.TestCase):
         files={n:('synthetic:'+n).encode() for n in r['MEDIA']+r['CONFIG']+['db/memory.db','db/chat-history.db','config/settings.json']}
         obj=b'fixture attachment';h=hashlib.sha256(obj).hexdigest();files['payload/originals/'+h.upper()+'.txt']=obj
         files['stickers/registry.json']=b'{"Version":1,"Items":[]}'
-        files['manifest.json']=json.dumps(dict(app='MIU AI PET',version='0.8.1',schema=1,database=1,resources='MIU-V2-HD',kind='完整',files=list(files))).encode()
-        files['backup-version.json']=b'{"software":"0.8.1","database":1,"format":1}'
+        files['manifest.json']=json.dumps(dict(app='MIU AI PET',version='0.8.2',schema=1,database=1,resources='MIU-V2-HD',kind='完整',files=list(files))).encode()
+        files['backup-version.json']=b'{"software":"0.8.2","database":1,"format":1}'
         files['checksums.sha256']='\n'.join(hashlib.sha256(b).hexdigest()+'  '+n for n,b in files.items() if n not in ('manifest.json','backup-version.json')).encode()
         zpath=self.t/'owner.zip'
         with zipfile.ZipFile(zpath,'x') as z:

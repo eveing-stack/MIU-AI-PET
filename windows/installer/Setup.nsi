@@ -3,7 +3,7 @@
 !include FileFunc.nsh
 !include WordFunc.nsh
 !include x64.nsh
-!define VERSION "0.8.1"
+!define VERSION "0.8.2"
 Name "MIU AI PET V${VERSION}"
 OutFile "${OUTPUT}"
 InstallDir "$LOCALAPPDATA\Programs\MIU\AI PET"
@@ -25,6 +25,7 @@ SilentUnInstall silent
 LoadLanguageFile "${NSISDIR}\Contrib\Language files\SimpChinese.nlf"
 !define WVKEY "Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
 !define PRODUCT "Software\Microsoft\Windows\CurrentVersion\Uninstall\EVEING.MIU.AIPet"
+!define MIUFILE "EVEING.MIU.AIPet.Transfer"
 !define RUNKEY "Software\Microsoft\Windows\CurrentVersion\Run"
 Var WindowProcess
 Var WebViewPresent
@@ -256,6 +257,16 @@ Section "MIU 桌面伙伴（必选）" SecMain
  ${Else}
   DeleteRegValue HKCU "${PRODUCT}" "WelcomePending"
  ${EndIf}
+ ; Claim only an unassigned extension. Always make MIU available via Open with.
+ WriteRegStr HKCU "Software\Classes\${MIUFILE}" "" "MIU AI PET Transfer"
+ WriteRegStr HKCU "Software\Classes\${MIUFILE}\DefaultIcon" "" '$\"$INSTDIR\app\MIU-AI-PET.exe$\",0'
+ WriteRegStr HKCU "Software\Classes\${MIUFILE}\shell\open\command" "" '$\"$INSTDIR\app\MIU-AI-PET.exe$\" --open-package $\"%1$\"'
+ WriteRegStr HKCU "Software\Classes\.miu\OpenWithProgids" "${MIUFILE}" ""
+ ReadRegStr $0 HKCR ".miu" ""
+ ${If} $0 == ""
+  WriteRegStr HKCU "Software\Classes\.miu" "" "${MIUFILE}"
+ ${EndIf}
+ System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
  Goto done
  fail:
  StrCpy $8 "$INSTDIR\app"
@@ -299,6 +310,18 @@ Section "Uninstall"
  ${If} $0 == '$\"$INSTDIR\app\MIU-AI-PET.exe$\" --login'
  ${OrIf} $0 == '$\"$INSTDIR\app\MIU-AI-PET.exe$\"'
   DeleteRegValue HKCU "${RUNKEY}" "EVEING.MIU.AIPet"
+ ${EndIf}
+ ReadRegStr $0 HKCU "Software\Classes\${MIUFILE}\shell\open\command" ""
+ ${If} $0 == '$\"$INSTDIR\app\MIU-AI-PET.exe$\" --open-package $\"%1$\"'
+  DeleteRegKey HKCU "Software\Classes\${MIUFILE}"
+  DeleteRegValue HKCU "Software\Classes\.miu\OpenWithProgids" "${MIUFILE}"
+  DeleteRegKey /ifempty HKCU "Software\Classes\.miu\OpenWithProgids"
+  ReadRegStr $0 HKCU "Software\Classes\.miu" ""
+  ${If} $0 == "${MIUFILE}"
+   DeleteRegValue HKCU "Software\Classes\.miu" ""
+  ${EndIf}
+  DeleteRegKey /ifempty HKCU "Software\Classes\.miu"
+  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
  ${EndIf}
  DeleteRegKey HKCU "${PRODUCT}"
  Delete "$INSTDIR\uninstall.exe"

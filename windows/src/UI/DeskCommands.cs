@@ -13,14 +13,17 @@ sealed partial class Desk {
     Action dismissOverlay;
     bool menuVisible;
 
-    void Overlay(Grid shade,FrameworkElement pane,UIElement focus){
+    void Overlay(Grid shade,FrameworkElement pane,UIElement focus,Action dismissed=null){
+        CloseNotice082();
         var previous=Keyboard.FocusedElement;
         WindowChrome.SetIsHitTestVisibleInChrome(shade,true);
         KeyboardNavigation.SetTabNavigation(shade,KeyboardNavigationMode.Cycle);
         KeyboardNavigation.SetDirectionalNavigation(shade,KeyboardNavigationMode.Cycle);
         void Close(){
+            if(TransferActive082||dismissOverlay!=Close)return;
             menuVisible=false;dismissOverlay=null;glassScene.Children.Remove(shade);root.IsEnabled=true;
             if(IsVisible&&previous is UIElement {IsVisible:true} node)node.Focus();
+            dismissed?.Invoke();
         }
         dismissOverlay=Close;
         shade.MouseLeftButtonDown+=(_,k)=>{if(k.OriginalSource==shade){k.Handled=true;Close();}};
@@ -57,7 +60,7 @@ sealed partial class Desk {
         Item("打开聊天气泡","E8F2",()=>e.Dispatch("bubble"));
         var split=new Border{Height=1,Margin=new Thickness(10,4,10,4)};
         split.SetResourceReference(Border.BackgroundProperty,"hair");items.Children.Add(split);
-        Item("备份与迁移","E895",()=>Select("迁移"));
+        Item("备份与换机","E895",()=>Select("迁移"));
         Item("关于 MIU","E946",()=>Select("关于"));
         menuVisible=true;
         Overlay(shade,box,items.Children[0]);

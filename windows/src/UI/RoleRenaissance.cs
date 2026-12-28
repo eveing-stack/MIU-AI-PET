@@ -17,10 +17,7 @@ sealed partial class Desk
         switch (sub)
         {
             case "人设": SlicePersona(); break;
-            case "记忆":
-                var memory = SliceSections("记忆库", Memory);
-                canvas.Children.Add(SliceSplit(memory[0],memory[1],1.12));
-                break;
+            case "记忆": MemoryPage082(); break;
             case "动画": Animation326(); break;
             case "声音":
                 var sound = SliceSections("本地声音与设备", Sound);
@@ -52,19 +49,24 @@ sealed partial class Desk
             {
                 if (fields[i] is not TextBlock label || fields[i+1] is not FrameworkElement control || control is not (Grid or ComboBox)) continue;
                 var pair = new Grid { Margin=new Thickness(0,1,0,2) };
-                pair.ColumnDefinitions.Add(new(){Width=new GridLength(87)}); pair.ColumnDefinitions.Add(new());
+                label.VerticalAlignment=VerticalAlignment.Center;
+                if(control is Grid container && container.Children[0] is TextBox field)field.TextWrapping=TextWrapping.NoWrap;
+                pair.ColumnDefinitions.Add(new(){Width=new GridLength(Words.English?108:87)}); pair.ColumnDefinitions.Add(new());
                 int index=rows.Children.IndexOf(label); pair.Children.Add(SliceMove(label));
                 pair.Children.Add(SliceMove(control)); Grid.SetColumn(control,1);
                 AutomationProperties.SetName(control is Grid g && g.Children[0] is TextBox text ? (UIElement)text : control,label.Text);
                 rows.Children.Insert(index,pair); i++;
             }
         }
-        var profile = new StackPanel(); var portrait = SlicePortrait(128); profile.Children.Add(portrait);
-        var name = Ink(U.S(s.P,"name","MIU"),20,"ink",true); profile.Children.Add(name);
+        var profile = new StackPanel();var heading=new DockPanel();
+        var portrait=SlicePortrait(67); portrait.Margin=new Thickness(0,0,12,0);heading.Children.Add(portrait);
+        var name=Ink(U.S(s.P,"name","MIU"),20,"ink",true);name.VerticalAlignment=VerticalAlignment.Center;
+        name.TextWrapping=TextWrapping.NoWrap;name.TextTrimming=TextTrimming.CharacterEllipsis;
+        heading.Children.Add(name);profile.Children.Add(heading);
         var nameField = SliceChildren<TextBox>(form).FirstOrDefault();
         if (nameField != null) name.SetBinding(TextBlock.TextProperty,new Binding("Text"){Source=nameField});
         profile.Children.Add(parts[1]);
-        canvas.Children.Add(SliceSplit(form,profile,1.4));
+        canvas.Children.Add(SliceSplit(form,profile,1.04));
     }
 
     void SliceAnimation()

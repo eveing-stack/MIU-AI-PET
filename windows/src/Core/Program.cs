@@ -34,19 +34,19 @@ using Forms = System.Windows.Forms;
 [assembly: AssemblyCompany("EVEING")]
 [assembly: AssemblyCopyright("© 2026 EVEING")]
 
-[assembly: AssemblyVersion("0.8.1.0")]
+[assembly: AssemblyVersion("0.8.2.0")]
 
-[assembly: AssemblyFileVersion("0.8.1.0")]
+[assembly: AssemblyFileVersion("0.8.2.0")]
 
 namespace Miu {
 
 static class Program {
 
-    internal const string Version = "0.8.1";
+    internal const string Version = "0.8.2";
 
     const string Edition = "Living Companion";
 
-    const string Help = "MIU AI PET " + Version + " · " + Edition + "\n--home --show --hide --bubble --chat --settings --monitor --quit\n--portable --diagnose --version --help --backup [--out path] --export-native [--out path] --import backup.zip\n--self-test DIR --storage326-test DIR --qa DIR --renaissance-qa DIR --bubble-qa DIR\n退出码：0 完成/请求已接收；1 错误；2 用户取消。";
+    const string Help = "MIU AI PET " + Version + " · " + Edition + "\n--home --show --hide --bubble --chat --settings --monitor --quit\n--portable --diagnose --version --help --backup [--out path] --export-native [--out path] --import backup.zip\n--open-package file.miu\n--self-test DIR --storage326-test DIR --qa DIR --renaissance-qa DIR --bubble-qa DIR\n退出码：0 完成/请求已接收；1 错误；2 用户取消。";
 
     static readonly string[] Routes = { "home", "show", "hide", "reload", "locate", "toggle", "storage", "tasks", "bubble", "chat", "settings", "advanced", "monitor", "quit" };
 
@@ -81,7 +81,7 @@ static class Program {
 
                 using var sr=new StreamReader(pipe);
 
-                var buf=new char[32]; int count=0;
+                var buf=new char[PackageRoute082.Limit]; int count=0;
 
                 while(count<buf.Length) {
 
@@ -95,7 +95,8 @@ static class Program {
 
                 var route=new string(buf,0,count).TrimEnd('\r','\n');
 
-                if(Routes.Contains(route)) _=app.Dispatcher.BeginInvoke(new Action(()=>eng.Dispatch(route)));
+                if(count<buf.Length&&(Routes.Contains(route)||PackageRoute082.Decode(route)!=null))
+                    _=app.Dispatcher.BeginInvoke(new Action(()=>PackageRoute082.Dispatch(eng,route)));
 
             } catch(OperationCanceledException) { if(token.IsCancellationRequested) return; } catch(IOException) { }
 
@@ -139,7 +140,7 @@ static class Program {
 
             report=Value("--self-test");if(report!=null)return Checks.Run(report);
 
-            if(Value("--verify-task-bridge") is string bridgeTest)return Logs327Checks.Bridge(Path.GetFullPath(bridgeTest)).GetAwaiter().GetResult();report=Value("--idle-qa")??Value("--glass-qa")??Value("--living-qa")??Value("--local-codex-qa")??Value("--logs327-qa")??Value("--usage-window-qa")??Value("--ui327-qa")??Value("--direct-qa")??Value("--media-qa")??Value("--companion-qa")??Value("--bubble-qa")??Value("--renaissance-qa")??Value("--qa");
+            if(Value("--verify-task-bridge") is string bridgeTest)return Logs327Checks.Bridge(Path.GetFullPath(bridgeTest)).GetAwaiter().GetResult();report=Value("--release082-qa")??Value("--idle-qa")??Value("--glass-qa")??Value("--living-qa")??Value("--local-codex-qa")??Value("--logs327-qa")??Value("--usage-window-qa")??Value("--ui327-qa")??Value("--direct-qa")??Value("--media-qa")??Value("--companion-qa")??Value("--bubble-qa")??Value("--renaissance-qa")??Value("--qa");
 
             if(report!=null)report=Path.GetFullPath(report);
 
@@ -155,14 +156,16 @@ static class Program {
 
             var name="MIU-AI-PET-"+Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(config.ToUpperInvariant())))[..18];
 
-            var route=Routes.FirstOrDefault(r=>Has("--"+r))??"home";
+            var path=Value("--open-package");
+            if(path==null&&args.Length==1&&args[0].EndsWith(".miu",StringComparison.OrdinalIgnoreCase))path=args[0];
+            var route=path!=null?PackageRoute082.Encode(path):Routes.FirstOrDefault(r=>Has("--"+r))??"home";
             WelcomeStart.Initialize(!portable&&!headless&&report==null);
 
             bool first=true;
 
             using var mutex=headless?null:new Mutex(true,"Local\\"+name,out first);
 
-            if(!first){if(Has("--login"))return 0;if(!Routes.Any(r=>Has("--"+r))&&!WelcomeStart.Pending)route="show";
+            if(!first){if(Has("--login"))return 0;if(path==null&&!Routes.Any(r=>Has("--"+r))&&!WelcomeStart.Pending)route="show";
 
                 if(report!=null)throw new IOException("该配置已在使用；不能将 QA 转发给其他实例。");
 
@@ -205,13 +208,13 @@ static class Program {
 
             if(report!=null)app.Dispatcher.BeginInvoke(new Action(async()=>{
 
-                try {if(Has("--idle-qa"))await GlassChecks.SleepCycle(eng,report);else if(Has("--glass-qa"))await GlassChecks.Run(eng,report);else if(Has("--living-qa"))await Living328Checks.Run(eng,report);else if(Has("--local-codex-qa"))await Logs327Checks.OwnerCli(eng,report);else if(Has("--logs327-qa"))await Logs327Checks.Run(eng,report);else if(Has("--usage-window-qa"))await UsageWindowChecks.Run(eng,report);else if(Has("--ui327-qa"))await Release327Checks.Run(eng,report);else if(Has("--direct-qa"))await DirectChecks.Run(eng,report);else if(Has("--media-qa"))await MultimodalChecks326.Run(eng,report);else if(Has("--companion-qa"))await CompanionChecks326.Run(eng,report);else await RunQA(eng,report,Has("--bubble-qa"),Has("--renaissance-qa"));}
+                try {if(Has("--release082-qa"))await Release082Checks.Run(eng,report);else if(Has("--idle-qa"))await GlassChecks.SleepCycle(eng,report);else if(Has("--glass-qa"))await GlassChecks.Run(eng,report);else if(Has("--living-qa"))await Living328Checks.Run(eng,report);else if(Has("--local-codex-qa"))await Logs327Checks.OwnerCli(eng,report);else if(Has("--logs327-qa"))await Logs327Checks.Run(eng,report);else if(Has("--usage-window-qa"))await UsageWindowChecks.Run(eng,report);else if(Has("--ui327-qa"))await Release327Checks.Run(eng,report);else if(Has("--direct-qa"))await DirectChecks.Run(eng,report);else if(Has("--media-qa"))await MultimodalChecks326.Run(eng,report);else if(Has("--companion-qa"))await CompanionChecks326.Run(eng,report);else await RunQA(eng,report,Has("--bubble-qa"),Has("--renaissance-qa"));}
 
                 catch(Exception ex){File.WriteAllText(Path.Combine(report,"fatal.txt"),ex.GetBaseException().ToString());Environment.ExitCode=1;}
 
                 finally {eng.Shutting=true;if(!app.Dispatcher.HasShutdownStarted)app.Shutdown(Environment.ExitCode);}
 
-            })); else app.Dispatcher.BeginInvoke(new Action(()=>{eng.Dispatch(route);eng.Desk.CheckAfterStartup();}));
+            })); else app.Dispatcher.BeginInvoke(new Action(()=>{PackageRoute082.Dispatch(eng,route);eng.Desk.CheckAfterStartup();}));
 
             int exit=app.Run();quit.Cancel();listener.GetAwaiter().GetResult();return exit;
 

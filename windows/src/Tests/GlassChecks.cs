@@ -216,7 +216,7 @@ static class GlassChecks {
         var item=Named<Button>("打开聊天气泡");
         var pos=item.TranslatePoint(new Point(item.ActualWidth,0),more);
         check(Math.Abs(pos.X-more.ActualWidth)<11&&pos.Y>=more.ActualHeight,"anchored themed page menu");
-        Hit(Named<Button>("备份与迁移"));await Task.Delay(140);
+        Hit(Named<Button>("备份与换机"));await Task.Delay(140);
         check(more.IsEnabled&&!item.IsVisible,"page action restores input before navigation");
         check(U.Brand("root")==Path.Combine("root","MIU","AI PET")&&
             U.Local!=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"MIU AI","MIU AI PET"),
@@ -461,7 +461,7 @@ static class GlassChecks {
             var next=GitHubRelease.Parse("{\"schema\":1,\"platform\":\"windows\",\"stable\":{\"version\":\"0.10.0\"}}");
             Check(next.IsNewer&&next.DownloadUrl(false).EndsWith("windows-v0.10.0/MIU-AI-PET-V0.10.0-Setup-x64.exe")&&
                 next.DownloadUrl(true).EndsWith("windows-v0.10.0/MIU-AI-PET-V0.10.0-Portable-x64.zip"),"numeric update order and Windows package links");
-            d.QueryRelease=()=>Task.FromResult(new GitHubRelease(new Version(0,8,2),"改进桌面动画","Smooth desktop animations"));
+            d.QueryRelease=()=>Task.FromResult(new GitHubRelease(new Version(0,8,Version.Parse(Program.Version).Build+1),"改进桌面动画","Smooth desktop animations"));
             checkRelease.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));d.UpdateLayout();
             Check(Find<TextBlock>(d).Any(t=>t.IsVisible&&t.Text.Contains("发现新版本")),"newer Windows stable release");
             d.QueryRelease=()=>Task.FromException<GitHubRelease>(new System.Text.Json.JsonException());

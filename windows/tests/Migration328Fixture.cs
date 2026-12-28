@@ -44,7 +44,7 @@ public static class Migration328Fixture {
             string previous;
             using(var z=ZipFile.OpenRead(P("legacy/full.zip")))previous=JsonNode.Parse(Txt(z,"manifest.json"))["version"].ToString();
             Restore(target,"完整",P("legacy/full.zip"),true);Call(dst,"Reload");
-            Ok((previous=="3.2.7"||previous=="3.2.8"||previous=="3.3.0"||previous=="0.8.0")&&Dict(dst,"P")["name"].ToString()=="来自"+previous,"restored full archive from genuine "+previous+" assembly");
+            Ok((previous=="3.2.7"||previous=="3.2.8"||previous=="3.3.0"||previous=="0.8.0"||previous=="0.8.1")&&Dict(dst,"P")["name"].ToString()=="来自"+previous,"restored full archive from genuine "+previous+" assembly");
             if(previous=="3.2.7")Ok(File.ReadAllText(P("custom destination/registry.json"))==before,"preserved sticker registry absent from 3.2.7");
         }
         return checks.ToArray();}

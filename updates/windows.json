@@ -2,8 +2,8 @@
   "schema": 1,
   "platform": "windows",
   "stable": {
-    "version": "0.8.1",
-    "zh-CN": "修复截图粘贴后预览空白和图片发送误报停止。图片与视频反推指令可分别设置，默认只输出提示词。桌面宠物仅在点击时发声。修复安装到 Codex 宠物库的问题。",
-    "en-US": "Fixes blank screenshot previews and incorrect stop messages when sending images. Set separate prompt rules for images and videos. Prompt requests now return plain text by default. Desktop pet sounds play only on click. Includes a fix for Codex pet installation."
+    "version": "0.8.2",
+    "zh-CN": "在「角色 → 记忆」查看、搜索和锁定长期记忆，也可从其他 AI 导入。新档案默认保存以「记住：」开头的消息。新增 .miu 换机包、会话草稿、引用回复和多图排序。优化桌面气泡，修复小窗口误触、记忆编辑区折叠和预算提示等问题。",
+    "en-US": "Review, search and lock memories in Character → Memory, or import them from another AI. New profiles save messages starting with “Remember:” by default. Move to a new PC with a .miu file, keep drafts per chat, quote replies and reorder images. Includes smoother desktop bubbles, compact layout fixes and clearer usage limits."
   }
 }

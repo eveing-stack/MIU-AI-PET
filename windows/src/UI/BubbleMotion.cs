@@ -5,12 +5,15 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Shapes;
+using System.Windows.Threading;
 
 namespace Miu;
 
 // Animate the visual layer only. The HWND, caret and monitor anchor keep their real coordinates.
 static class BubbleMotion {
-    internal static bool Enabled=>SystemParameters.ClientAreaAnimation&&!SystemParameters.HighContrast&&RenderCapability.Tier>0;
+    internal static bool Reduced;
+    internal static bool Animate=>!Reduced&&SystemParameters.ClientAreaAnimation;
+    internal static bool Enabled=>Animate&&!SystemParameters.HighContrast&&RenderCapability.Tier>0;
     internal static void Settle(ScaleTransform scale,DependencyProperty axis,double from,int duration,double overshoot) {
         var track=new DoubleAnimationUsingKeyFrames{FillBehavior=FillBehavior.Stop};
         KeyTime At(double portion)=>KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(duration*portion));
@@ -21,15 +24,9 @@ static class BubbleMotion {
         scale.BeginAnimation(axis,track);
     }
     static void Reveal(FrameworkElement target,int ms){
-        target.BeginAnimation(UIElement.OpacityProperty,null);target.Opacity=.01;
-        target.BeginAnimation(UIElement.OpacityProperty,new DoubleAnimation(.01,1,TimeSpan.FromMilliseconds(ms)));
-    }
-    internal static void Open(FrameworkElement surface,ScaleTransform scale,bool resize=false){
-        if(!Enabled)return;
-        double maxX=5/Math.Max(320,surface.ActualWidth),maxY=5/Math.Max(240,surface.ActualHeight);
-        Settle(scale,ScaleTransform.ScaleXProperty,resize?.94:.54,resize?285:405,maxX);
-        Settle(scale,ScaleTransform.ScaleYProperty,resize?.9:.38,resize?315:440,maxY);
-        if(!resize)Reveal(surface,145);
+        target.Opacity=1;
+        target.BeginAnimation(UIElement.OpacityProperty,new DoubleAnimation(.01,1,TimeSpan.FromMilliseconds(ms)){
+            EasingFunction=new QuadraticEase{EasingMode=EasingMode.EaseOut},FillBehavior=FillBehavior.Stop});
     }
     // Analytic damped spring, sampled by WPF at the display cadence.
     sealed class DewSpring : EasingFunctionBase {
@@ -75,6 +72,8 @@ sealed partial class CompanionBubble {
     readonly Grid surface=new();
     readonly ScaleTransform pop=new();
     readonly Ellipse near=new(){Width=11,Height=11},far=new(){Width=5.5,Height=5.5};
+    readonly ScaleTransform nearScale=new(),farScale=new();
+    DispatcherTimer motionEnd;
     internal bool Dismissing{get;private set;}
     internal ScaleTransform ShellScale=>pop;
     void InitSurface(Grid outer){
@@ -92,6 +91,8 @@ sealed partial class CompanionBubble {
             pearl.SetResourceReference(Shape.StrokeProperty,"glint");
             pearl.StrokeThickness=1;pearl.IsHitTestVisible=false;
             pearl.HorizontalAlignment=HorizontalAlignment.Left;pearl.VerticalAlignment=VerticalAlignment.Top;
+            pearl.RenderTransformOrigin=new Point(.5,.5);
+            pearl.RenderTransform=new TransformGroup{Children={pearl==near?nearScale:farScale,new TranslateTransform()}};
             surface.Children.Add(pearl);
         }
     }
@@ -110,30 +111,74 @@ sealed partial class CompanionBubble {
         void Dot(Ellipse p,double edge,double offset){
             double left=side?(ax==0?edge:Width-edge):ax*Width+offset;
             double top=side?ay*Height+offset:(ay==0?edge:Height-edge);
-            p.RenderTransform=new TranslateTransform(left-p.Width/2,top-p.Height/2);
+            var offsetXY=(TranslateTransform)((TransformGroup)p.RenderTransform).Children[1];
+            offsetXY.X=left-p.Width/2;offsetXY.Y=top-p.Height/2;
         }
         Dot(near,10,-4);Dot(far,3.6,5);
     }
+    // A background or occluded window may not get a compositor completion callback on time.
+    void EndAfter(int milliseconds){
+        motionEnd?.Stop();
+        var timer=motionEnd=new DispatcherTimer(DispatcherPriority.Render,Dispatcher){
+            Interval=TimeSpan.FromMilliseconds(milliseconds)
+        };
+        timer.Tick+=(_,_)=>{
+            timer.Stop();
+            if(motionEnd!=timer)return;
+            if(Dismissing&&IsVisible)Hide();else FinishMotion();
+        };
+        timer.Start();
+    }
     void FinishMotion(){
+        motionEnd?.Stop();motionEnd=null;
         Dismissing=false;
         surface.BeginAnimation(OpacityProperty,null);surface.Opacity=1;
-        pop.BeginAnimation(ScaleTransform.ScaleXProperty,null);pop.BeginAnimation(ScaleTransform.ScaleYProperty,null);
+        static void Reset(ScaleTransform scale){
+            scale.BeginAnimation(ScaleTransform.ScaleXProperty,null);
+            scale.BeginAnimation(ScaleTransform.ScaleYProperty,null);
+        }
+        Reset(pop);Reset(nearScale);Reset(farScale);
     }
-    void Present(){
-        FinishMotion();PointToPet();BubbleMotion.Open(surface,pop);
+    void Present(bool resize=false){
+        bool reverse=Dismissing;
+        double x=pop.ScaleX,y=pop.ScaleY,alpha=surface.Opacity;
+        FinishMotion();PointToPet();
+        if(!BubbleMotion.Enabled)return;
+        bool side=surface.RenderTransformOrigin.X is 0 or 1;
+        int ms=resize?245:reverse?235:320;
+        // Continue from the current frame on reversal. Keep the bounce inside the shadow inset.
+        void Grow(DependencyProperty axis,double value,bool along,double extent){
+            double start=reverse?value:resize?(along?.946:.975):(along?.79:.89);
+            double bounce=Math.Min(3.5/Math.Max(210,extent),(1-start)*.085);
+            BubbleMotion.Settle(pop,axis,start,along?ms:ms-28,Math.Max(0,bounce));
+        }
+        Grow(ScaleTransform.ScaleXProperty,x,side,ActualWidth);
+        Grow(ScaleTransform.ScaleYProperty,y,!side,ActualHeight);
+        if(!resize){
+            surface.BeginAnimation(OpacityProperty,new DoubleAnimation(reverse?alpha:.09,1,TimeSpan.FromMilliseconds(reverse?90:125)){
+                EasingFunction=new CubicEase{EasingMode=EasingMode.EaseOut},FillBehavior=FillBehavior.Stop});
+            if(!reverse&&near.Visibility==Visibility.Visible){
+                void Pearl(ScaleTransform scale,int duration){
+                    BubbleMotion.Settle(scale,ScaleTransform.ScaleXProperty,.35,duration,.11);
+                    BubbleMotion.Settle(scale,ScaleTransform.ScaleYProperty,.35,duration,.11);
+                }
+                Pearl(farScale,158);Pearl(nearScale,224);
+            }
+        }
+        EndAfter(ms+26);
     }
     internal void Dismiss(){
         if(!IsVisible||Dismissing)return;
         if(!BubbleMotion.Enabled||engine.Shutting){Hide();return;}
         Dismissing=true;
-        void Retreat(DependencyProperty axis,double from,double end)=>pop.BeginAnimation(axis,
-            new DoubleAnimation(from,end,TimeSpan.FromMilliseconds(155)){EasingFunction=new QuadraticEase{EasingMode=EasingMode.EaseIn}});
-        Retreat(ScaleTransform.ScaleXProperty,pop.ScaleX,.76);
-        Retreat(ScaleTransform.ScaleYProperty,pop.ScaleY,.65);
-        var exit=new DoubleAnimation(surface.Opacity,0,TimeSpan.FromMilliseconds(155)){
-            EasingFunction=new SineEase{EasingMode=EasingMode.EaseInOut}
-        };
-        exit.Completed+=(_,_)=>{if(Dismissing&&IsVisible)Hide();};
-        surface.BeginAnimation(OpacityProperty,exit);
+        EndAfter(158);
+        bool side=surface.RenderTransformOrigin.X is 0 or 1;
+        void Retreat(DependencyProperty axis,double from,bool along)=>pop.BeginAnimation(axis,
+            new DoubleAnimation(from,from*(along?.84:.92),TimeSpan.FromMilliseconds(142)){
+                EasingFunction=new QuadraticEase{EasingMode=EasingMode.EaseIn}});
+        Retreat(ScaleTransform.ScaleXProperty,pop.ScaleX,side);
+        Retreat(ScaleTransform.ScaleYProperty,pop.ScaleY,!side);
+        surface.BeginAnimation(OpacityProperty,new DoubleAnimation(surface.Opacity,0,TimeSpan.FromMilliseconds(142)){
+            EasingFunction=new SineEase{EasingMode=EasingMode.EaseInOut}});
     }
 }

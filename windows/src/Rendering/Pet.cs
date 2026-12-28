@@ -14,7 +14,6 @@ namespace Miu {sealed class Pet:Window {readonly Store s;readonly Vault vault;re
     var screen=Forms.Screen.FromHandle(new WindowInteropHelper(this).Handle);
     return DisplaySettings(screen.DeviceName,-1,ref mode)?(int)mode.hz:0;
  }
- bool pointerWasNear;
  internal double IdleSeconds=>watch.Elapsed.TotalSeconds-lastInteraction;
  internal void Interact(){
     lastInteraction=watch.Elapsed.TotalSeconds;
@@ -24,7 +23,7 @@ namespace Miu {sealed class Pet:Window {readonly Store s;readonly Vault vault;re
  double lastStroke,petDistance,restUntil;
  Point previousTouch;
  void Stroke(Point point){
-    if(!Accelerated||!s.Bool("followPointer")||Pass)return;
+    if(!Accelerated||!s.Bool("followPointer")||Pass||active=="Sleep")return;
     double now=watch.Elapsed.TotalSeconds;
     if(now-lastStroke>.28)petDistance=0;
     else petDistance+=(point-previousTouch).Length;
@@ -58,24 +57,52 @@ namespace Miu {sealed class Pet:Window {readonly Store s;readonly Vault vault;re
     Mode=Accelerated?"Direct3D 11":hd!=null?"HD":"Atlas";
     scale.ScaleX=scale.ScaleY=1;tilt.Angle=move.Y=0;
  }
- Point down,start;DateTime click;public double FPS,PoseFPS;public string State=>active;public static string ClipFor(string state)=>Clip(state);public bool Pass,Fixed;public string Error="";public string Mode="HD";public bool Dead{get;private set;} public bool EverShown;public long RenderPulse;public BitmapSource LiveFrame=>Accelerated?gpu.Snapshot():image.Source as BitmapSource;
+ Point down,start;public double FPS,PoseFPS;public string State=>active;public static string ClipFor(string state)=>Clip(state);public bool Pass,Fixed;public string Error="";public string Mode="HD";public bool Dead{get;private set;} public bool EverShown;public long RenderPulse;public BitmapSource LiveFrame=>Accelerated?gpu.Snapshot():image.Source as BitmapSource;
  internal int Resolution=>gpu?.Resolution??0;
- public void RefreshRenderer(){CompositionTarget.Rendering-=Render;if(IsVisible&&!Dead)CompositionTarget.Rendering+=Render;}public Pet(Store st,Vault v,Action<string> a){s=st;vault=v;action=a;Sounds=new PetSounds(s);Title=Words.T("MIU AI PET · 悬浮伙伴");WindowStyle=WindowStyle.None;AllowsTransparency=true;Background=Brushes.Transparent;ResizeMode=ResizeMode.NoResize;ShowInTaskbar=false;Topmost=s.Bool("top");UseLayoutRounding=true;SnapsToDevicePixels=true;image.SnapsToDevicePixels=true;Content=image;var group=new TransformGroup();group.Children.Add(scale);group.Children.Add(tilt);group.Children.Add(move);image.RenderTransformOrigin=new Point(.5,.5);image.RenderTransform=group;RenderOptions.SetBitmapScalingMode(image,BitmapScalingMode.HighQuality);using(var f=File.OpenRead(v.Asset("assets/character/atlas.png")))atlas=Read(f);try{hd=ZipFile.OpenRead(v.Asset("assets/character/hd-frames.zip"));}catch(IOException){Mode="原生图集回退";}image.Source=Crop(0,0);RendererPreference();ApplySize();var area=SystemParameters.WorkArea;Left=double.TryParse(s.Get("x"),out var x)&&double.IsFinite(x)&&Math.Abs(x)<100000?x:area.Right-Width-26;Top=double.TryParse(s.Get("y"),out var y)&&double.IsFinite(y)&&Math.Abs(y)<100000?y:area.Bottom-Height-18;MouseEnter+=(o,e)=>{Interact();Set("hover","Curious",6,1.1);};MouseLeftButtonDown+=(o,e)=>{Interact();down=PointToScreen(e.GetPosition(this));start=new Point(Left,Top);drag=false;CaptureMouse();if(e.ClickCount==2){Set("touch","Greeting",10,2);click=DateTime.UtcNow;}};MouseMove+=(o,e)=>{if(!IsMouseCaptured&&e.LeftButton==MouseButtonState.Released)Stroke(e.GetPosition(this));if(!IsMouseCaptured||e.LeftButton!=MouseButtonState.Pressed||Fixed)return;var now=PointToScreen(e.GetPosition(this));double d=VisualTreeHelper.GetDpi(this).DpiScaleX;if(!drag&&Math.Abs(now.X-down.X)+Math.Abs(now.Y-down.Y)>6)drag=true;if(drag){Left=start.X+(now.X-down.X)/d;Top=start.Y+(now.Y-down.Y)/d;Set("drag","Relaxed",11,.2);}};MouseLeftButtonUp+=(o,e)=>{
+ public void RefreshRenderer(){CompositionTarget.Rendering-=Render;if(IsVisible&&!Dead)CompositionTarget.Rendering+=Render;}public Pet(Store st,Vault v,Action<string> a){s=st;vault=v;action=a;Sounds=new PetSounds(s);Title=Words.T("MIU AI PET · 悬浮伙伴");WindowStyle=WindowStyle.None;AllowsTransparency=true;Background=Brushes.Transparent;ResizeMode=ResizeMode.NoResize;ShowInTaskbar=false;Topmost=s.Bool("top");UseLayoutRounding=true;SnapsToDevicePixels=true;image.SnapsToDevicePixels=true;Content=image;var group=new TransformGroup();group.Children.Add(scale);group.Children.Add(tilt);group.Children.Add(move);image.RenderTransformOrigin=new Point(.5,.5);image.RenderTransform=group;RenderOptions.SetBitmapScalingMode(image,BitmapScalingMode.HighQuality);using(var f=File.OpenRead(v.Asset("assets/character/atlas.png")))atlas=Read(f);try{hd=ZipFile.OpenRead(v.Asset("assets/character/hd-frames.zip"));}catch(IOException){Mode="原生图集回退";}image.Source=Crop(0,0);RendererPreference();ApplySize();var area=SystemParameters.WorkArea;Left=double.TryParse(s.Get("x"),out var x)&&double.IsFinite(x)&&Math.Abs(x)<100000?x:area.Right-Width-26;Top=double.TryParse(s.Get("y"),out var y)&&double.IsFinite(y)&&Math.Abs(y)<100000?y:area.Bottom-Height-18;MouseEnter+=(_,_)=>{if(active!="Sleep"){Interact();Set("hover","Curious",6,1.1);}};
+ MouseLeftButtonDown+=(_,ev)=>{
+    openBubble.Stop();wasAsleep=active=="Sleep"||states.TryGetValue("manual",out var sleep)&&sleep.state=="Sleep";
+    down=PointToScreen(ev.GetPosition(this));start=new Point(Left,Top);drag=false;CaptureMouse();
+ };
+ MouseMove+=(_,ev)=>{
+    if(!IsMouseCaptured&&ev.LeftButton==MouseButtonState.Released)Stroke(ev.GetPosition(this));
+    if(!IsMouseCaptured||ev.LeftButton!=MouseButtonState.Pressed)return;
+    var now=PointToScreen(ev.GetPosition(this));var delta=now-down;
+    var dpi=VisualTreeHelper.GetDpi(this);
+    if(!drag&&delta.Length>5*dpi.DpiScaleX){drag=true;Interact();taps=0;}
+    if(drag&&!Fixed){Left=start.X+delta.X/dpi.DpiScaleX;Top=start.Y+delta.Y/dpi.DpiScaleY;Set("drag","Relaxed",11,.2);}
+ };
+ MouseLeftButtonUp+=(_,ev)=>{
     if(!IsMouseCaptured)return;
-    ReleaseMouseCapture();
-    if(drag){drag=false;ScreenClamp(true);SavePos();return;}
-    if(DateTime.UtcNow-click<TimeSpan.FromMilliseconds(320)){Sounds.Play("Greeting");return;}
-    Sounds.Play("Tap");
-    if(State=="Sleep")Set("wake","WakeUp",12,2);else Set("touch","Happy",10,1.8);
-    var tick=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(260)};tick.Tick+=(u,k)=>{tick.Stop();if(DateTime.UtcNow-click>TimeSpan.FromMilliseconds(320))action("bubble");};tick.Start();};LostMouseCapture+=(o,k)=>{if(drag)Dispatcher.BeginInvoke(new Action(()=>{if(!IsMouseCaptured)drag=false;}));};MouseRightButtonUp+=(o,e)=>{Sounds.Play("Menu");Interact();action("menu");};
- IsVisibleChanged+=(o,e)=>{if(!IsVisible)Sounds.Stop();RefreshRenderer();};
- Closed+=(o,e)=>{Dead=true;Sounds.Dispose();CompositionTarget.Rendering-=Render;gpu?.Dispose();SavePos();lock(cache){hd?.Dispose();hd=null;}};}
+    bool moved=drag;drag=false;ReleaseMouseCapture();
+    if(moved){if(!Fixed){ScreenClamp(true);SavePos();}return;}
+    Tap(wasAsleep,watch.Elapsed.TotalSeconds);
+ };
+ openBubble.Tick+=(_,_)=>{openBubble.Stop();if(!Dead&&IsVisible&&!IsMouseCaptured)action("bubble");};
+ LostMouseCapture+=(_,_)=>drag=false;
+ MouseRightButtonUp+=(_,_)=>{openBubble.Stop();Sounds.Play("Menu");Interact();action("menu");};
+ IsVisibleChanged+=(o,e)=>{if(!IsVisible){Sounds.Stop();openBubble.Stop();}RefreshRenderer();};
+ Closed+=(o,e)=>{Dead=true;openBubble.Stop();Sounds.Dispose();CompositionTarget.Rendering-=Render;gpu?.Dispose();SavePos();lock(cache){hd?.Dispose();hd=null;}};}
+ readonly DispatcherTimer openBubble=new(){Interval=TimeSpan.FromMilliseconds(310)};
+ bool wasAsleep;
+ int taps,expression;
+ double lastTap=-1;
+ static readonly string[] expressions={"Happy","Wink","Curious","Surprised","Greeting"};
+ internal string Tap(bool wake,double now){
+    Interact();openBubble.Stop();
+    taps=wake||now-lastTap>.31?1:taps+1;lastTap=now;
+    string reaction=wake?"WakeUp":taps switch{1=>expressions[expression++%expressions.Length],2=>"Greeting",3=>"Excited",_=>taps%2==0?"Wink":"Happy"};
+    states.Remove("wake");Set("touch",reaction,12,wake?2.2:taps>=3?2.4:1.6);
+    Sounds.Play(wake?"WakeUp":taps==1?"Tap":reaction);
+    if(!wake&&taps==1)openBubble.Start();
+    return reaction;
+ }
  void SavePos(){s.S["x"]=Left;s.S["y"]=Top;}public void ApplySize(){double size=Math.Clamp(s.Int("size",100),40,500)/100d;Width=220*size;Height=240*size;}public void ScreenClamp(bool snap){var h=new WindowInteropHelper(this).Handle;if(h==IntPtr.Zero)return;var screens=Forms.Screen.AllScreens;var current=Forms.Screen.FromHandle(h);var rect=current.WorkingArea;var dpi=VisualTreeHelper.GetDpi(this);var loc=PointToScreen(new Point(0,0));if(!screens.Any(sc=>sc.WorkingArea.IntersectsWith(new System.Drawing.Rectangle((int)loc.X,(int)loc.Y,(int)(Width*dpi.DpiScaleX),(int)(Height*dpi.DpiScaleY))))){Left=SystemParameters.WorkArea.Right-Width;Top=SystemParameters.WorkArea.Bottom-Height;}if(snap&&s.Bool("snap")){if(Math.Abs(loc.X-rect.Left)<30)Left+=(rect.Left-loc.X)/dpi.DpiScaleX;else if(Math.Abs(loc.X+Width*dpi.DpiScaleX-rect.Right)<30)Left+=(rect.Right-loc.X)/dpi.DpiScaleX-Width;}}public void NextScreen(){var h=new WindowInteropHelper(this).Handle;var screens=Forms.Screen.AllScreens;var other=screens[(Array.FindIndex(screens,x=>x.DeviceName==Forms.Screen.FromHandle(h).DeviceName)+1)%screens.Length];var r=other.WorkingArea;Win.MoveWindow(h,r.Left+30,r.Top+50,(int)(Width*VisualTreeHelper.GetDpi(this).DpiScaleX),(int)(Height*VisualTreeHelper.GetDpi(this).DpiScaleY),true);SavePos();}public void Through(bool on){var h=new WindowInteropHelper(this).Handle;Win.SetStyle(h,-20,new IntPtr(on?Win.GetStyle(h,-20).ToInt64()|0x20:Win.GetStyle(h,-20).ToInt64()&~0x20L));Pass=on;}public void Set(string channel,string state,int rank,double seconds){if(!U.States.Contains(state))return;if(seconds<=0)states.Remove(channel);else{
     states[channel]=(state,rank,watch.Elapsed.TotalSeconds+seconds);
     if(channel=="preview")Sounds.Play(state);
  }}static BitmapSource Read(Stream st){var im=new BitmapImage();im.BeginInit();im.CacheOption=BitmapCacheOption.OnLoad;im.StreamSource=st;im.EndInit();var b=new WriteableBitmap(im);b.Freeze();return b;}BitmapSource Crop(int row,int col){var b=new CroppedBitmap(atlas,new Int32Rect(col*192,row*208,192,208));b.Freeze();return b;}
  static string Clip(string state)=>state switch{"Happy"=>"happy","Excited"=>"excited","Thinking" or "Seeing" or "Confused"=>"thinking","Listening" or "Waiting"=>"waiting","Speaking" or "Greeting"=>"greeting","Working" or "Searching"=>"working","Sleep"=>"sleep","WakeUp"=>"wake-up","Surprised" or "Curious"=>"surprised","Angry"=>"angry","Sad" or "Failed"=>"failed","Success"=>"success","Wink"=>"wink","Relaxed"=>"deep-idle",_=>"idle"};readonly Dictionary<string,int> counts=new();async void Fetch(string name,string clip,int frame,int token){decoding=true;try{var bmp=await Task.Run(()=>{lock(cache){if(hd==null)return null;if(!counts.TryGetValue(clip,out int count))counts[clip]=count=hd.Entries.Count(e=>e.FullName.StartsWith(clip+"/",StringComparison.Ordinal));var entry=hd.GetEntry(clip+"/"+(frame%Math.Max(count,1)).ToString("D4")+".png");if(entry==null)return null;var item=cache.FirstOrDefault(x=>x.name==entry.FullName);if(item.source!=null)return item.source;using var st=entry.Open();using var mem=new MemoryStream((int)entry.Length);st.CopyTo(mem);mem.Position=0;var im=Read(mem);cache.AddLast((entry.FullName,im));while(cache.Count>12)cache.RemoveFirst();return im;}});if(!Dead&&bmp!=null&&token==serial){if(image.Source!=bmp)hdChanges++;image.Source=bmp;lastName=name;}}catch(Exception e)when(e is IOException or NotSupportedException or InvalidOperationException){Error=e.Message;}finally{decoding=false;}}
- void Render(object o,EventArgs e){RenderPulse=Environment.TickCount64;double t=watch.Elapsed.TotalSeconds;int fps=Math.Clamp(s.Int("fps",144),15,160);if((active=="Sleep"&&!Accelerated)||!SystemParameters.ClientAreaAnimation)fps=Math.Min(fps,20);if(t+.001<nextFrame)return;nextFrame=Math.Max(t+.25/fps,nextFrame+1d/fps);foreach(var k in states.Where(v=>v.Value.until<t).Select(v=>v.Key).ToArray())states.Remove(k);var state=states.Count==0?(t-lastInteraction>=60*Math.Clamp(s.Int("sleep",10),1,240)?"Sleep":"Idle"):states.Values.OrderByDescending(v=>v.rank).First().state;if(state!=active){
+ void Render(object o,EventArgs e){RenderPulse=Environment.TickCount64;double t=watch.Elapsed.TotalSeconds;int fps=Math.Clamp(s.Int("fps",144),15,160);if((active=="Sleep"&&!Accelerated)||!BubbleMotion.Animate)fps=Math.Min(fps,20);if(t+.001<nextFrame)return;nextFrame=Math.Max(t+.25/fps,nextFrame+1d/fps);foreach(var k in states.Where(v=>v.Value.until<t).Select(v=>v.Key).ToArray())states.Remove(k);var state=states.Count==0?(t-lastInteraction>=60*Math.Clamp(s.Int("sleep",10),1,240)?"Sleep":"Idle"):states.Values.OrderByDescending(v=>v.rank).First().state;if(state!=active){
     active=state;switchedAt=t;serial++;
  }var phase=(t-switchedAt)*Math.Clamp(s.Int("speed",100),25,200)/100d;if(Accelerated){
     if(t>=nextMouse){
@@ -85,16 +112,13 @@ namespace Miu {sealed class Pet:Window {readonly Store s;readonly Vault vault;re
             var p=PointFromScreen(new Point(cursor.X,cursor.Y));
             var dx=p.X-Width/2;var dy=Height/2-p.Y;
             double distance=Math.Sqrt(dx*dx+dy*dy);
-            bool near=distance<Math.Min(440,Width*.76);
-            if(near&&!pointerWasNear&&active=="Sleep")Interact();
-            pointerWasNear=near;
             double factor=Math.Clamp((720-distance)/360,0,1)/Math.Max(100,distance);
             gazeX=dx*factor;gazeY=dy*factor;
         }
     }
     double speed=Math.Clamp(s.Int("speed",100),25,200)/100d;
     gpu.Motion(state,phase,t-lastTime,speed,Math.Clamp(s.Int("hoverAmplitude",3),0,10),
-        gazeX,gazeY,drag,Left,SystemParameters.ClientAreaAnimation);
+        gazeX,gazeY,drag,Left,BubbleMotion.Animate,Top);
     lastTime=t;
     var dpi=VisualTreeHelper.GetDpi(this);
     int physical=(int)Math.Ceiling(Math.Min(ActualWidth*dpi.DpiScaleX,ActualHeight*dpi.DpiScaleY));

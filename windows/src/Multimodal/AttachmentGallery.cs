@@ -21,7 +21,7 @@ internal static partial class SharedAttachments326 {
         return panel;
     }
 
-    static void DraftTiles(Engine e,Panel strip,List<MediaAsset326> items,bool compact){
+    static void DraftTiles(Engine e,Panel strip,List<MediaAsset326> items,bool compact,BitmapSource[] pasting){
         var panel=new StackPanel{Orientation=Orientation.Horizontal};
         var sc=new ScrollViewer{Content=panel,Focusable=false,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,
             VerticalScrollBarVisibility=ScrollBarVisibility.Disabled,Margin=new Thickness(0,0,0,compact?4:6)};
@@ -31,6 +31,15 @@ internal static partial class SharedAttachments326 {
         };
         strip.Children.Add(sc);
         foreach(var a in items)panel.Children.Add(Tile(e,a,items,true,compact));
+        foreach(var image in pasting){
+            var waiting=new Border{Width=compact?84:116,Height=compact?68:88,Margin=new Thickness(3),
+                Background=new ImageBrush(image){Stretch=Stretch.UniformToFill},CornerRadius=new CornerRadius(11),Opacity=.77};
+            AutomationProperties.SetName(waiting,WorkView.L("正在准备图片","Preparing image"));panel.Children.Add(waiting);
+        }
+        if(compact&&panel.Children.Count>1)sc.SizeChanged+=(_,args)=>{
+            double room=Math.Floor(args.NewSize.Width/Math.Min(panel.Children.Count,3))-6;
+            foreach(FrameworkElement child in panel.Children)child.MaxWidth=Math.Max(66,room);
+        };
         if(BubbleMotion.Enabled)Material.Fade(panel,160,.65);
     }
 
@@ -73,6 +82,11 @@ internal static partial class SharedAttachments326 {
             file.Children.Add(title);
             b.HorizontalContentAlignment=HorizontalAlignment.Stretch;b.Content=file;
         }
+        if(a.Kind=="图片"){
+            PhotoMenu(e,b,()=>a,src=>OpenPicture(e,a,items,src));
+            b.ToolTip+="\n"+PictureDetails(a);
+        }
+        if(draft&&!single)ArrangeTile(e,b,a);
         tile.Children.Add(b);
         if(image!=null&&!single){
             var text=new TextBlock{Text=tag,Foreground=Brushes.White,FontSize=10,FontWeight=FontWeights.SemiBold};
@@ -94,12 +108,14 @@ internal static partial class SharedAttachments326 {
         return tile;
     }
 
-    static void OpenPicture(Engine e,MediaAsset326 current,List<MediaAsset326> items){
+    static void OpenPicture(Engine e,MediaAsset326 current,List<MediaAsset326> items,BitmapSource original=null){
         var photos=items.Where(a=>a.Kind=="图片").ToList();
         int index=photos.IndexOf(current);
         var box=new DockPanel{Margin=new Thickness(15,0,15,12)};
         var tools=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Center,Margin=new Thickness(0,9,0,0)};
         DockPanel.SetDock(tools,Dock.Bottom);box.Children.Add(tools);
+        var details=WorkView.Text("",12,"secondary");details.TextAlignment=TextAlignment.Center;details.Margin=new Thickness(0,10,0,0);
+        DockPanel.SetDock(details,Dock.Bottom);box.Children.Add(details);
         var picture=new Image{Stretch=Stretch.Fill,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center};
         RenderOptions.SetBitmapScalingMode(picture,BitmapScalingMode.HighQuality);
         var viewport=new ScrollViewer{Content=picture,HorizontalScrollBarVisibility=ScrollBarVisibility.Hidden,
@@ -141,7 +157,9 @@ internal static partial class SharedAttachments326 {
                 return;
             }finally{loading=false;}
             if(!window.IsVisible)return;
-            picture.Source=Cover(e,a,0);picture.ToolTip=a.Label;
+            picture.Source=original??Cover(e,a,0);picture.ToolTip=a.Label;
+            details.Text=PictureDetails(a)+(original==null?"":WorkView.L("   ·   原图","   ·   Original"));
+            original=null;
             count.Text=$"{index+1} / {photos.Count}";
             if(picture.Source==null){e.Event(WorkView.L("图片预览不可用。","Preview unavailable."));window.Close();return;}
             AutomationProperties.SetName(picture,DisplayTag(a));Zoom(0);
@@ -163,7 +181,7 @@ internal static partial class SharedAttachments326 {
         Point origin=new();double left=0,top=0;
         viewport.MouseLeftButtonDown+=(_,k)=>{
             origin=k.GetPosition(viewport);
-            if(k.ClickCount==2){Zoom(fitted?Math.Max(1/VisualTreeHelper.GetDpi(window).DpiScaleX,zoom*2):0,origin);return;}
+            if(k.ClickCount==2){Zoom(0);k.Handled=true;return;}
             left=viewport.HorizontalOffset;top=viewport.VerticalOffset;viewport.CaptureMouse();
         };
         viewport.MouseMove+=(_,k)=>{
@@ -184,6 +202,10 @@ internal static partial class SharedAttachments326 {
             }
             k.Handled=true;
         };
+        PhotoMenu(e,picture,()=>photos[index],src=>{
+            picture.Source=src;details.Text=PictureDetails(photos[index])+WorkView.L("   ·   原图","   ·   Original");
+            Zoom(1/VisualTreeHelper.GetDpi(window).DpiScaleX);
+        });
         window.Loaded+=(_,_)=>Load(0);window.Show();
     }
 }

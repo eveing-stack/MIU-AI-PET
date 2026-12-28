@@ -128,7 +128,7 @@ sealed partial class Desk {
             }
             result.Clear();
         };
-        var categories=new[]{L("常用","General"),L("窗口","Windows"),L("鼠标与键盘","Mouse & keys"),L("文件","Files")};
+        var categories=new[]{L("常用","General"),L("窗口","Windows"),L("鼠标与键盘","Mouse & keys"),L("文件","File actions")};
         void Group(int group){
             track.Select((Button)groups.Children[group]);
             choices=ToolMenu.All.Where(t=>t.Group==group).ToArray();

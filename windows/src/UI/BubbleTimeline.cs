@@ -1,11 +1,16 @@
 using System;using System.Windows.Media;using System.Windows.Automation;using System.IO;using System.Linq;using System.Collections.Generic;using System.Windows;using System.Windows.Controls;using System.Windows.Threading;
 namespace Miu;
 sealed partial class CompanionBubble {
- readonly StackPanel past=new(), messages=new();Button older,jump,retryMedia;string lastMedia;MessageReader pendingRead;Border pendingShell;bool recentMedia,streamRevealed;readonly ThinkingIndicator thinking=new();string timelineSid="",lastBody="",lastRole="";long newest,earliest;bool timelinePending,historyAvailable,resetting;
+ readonly StackPanel past=new(), messages=new();Button older,jump,retryMedia,openBudget;string lastMedia;MessageReader pendingRead;Border pendingShell;bool recentMedia,streamRevealed,interrupted082;readonly ThinkingIndicator thinking=new();string timelineSid="",lastBody="",lastRole="";long newest,earliest;bool timelinePending,historyAvailable,resetting;
  void InitTimeline(){reading.PreviewMouseWheel+=(_,ev)=>{if(ev.Delta>0&&reading.VerticalOffset<=1&&historyAvailable&&!resetting){ev.Handled=true;LoadOlder();}};older=new Button{Visibility=Visibility.Collapsed,Content=Words.T("查看更早消息 ↑"),MinHeight=27,Margin=new Thickness(0,0,0,5)};older.Click+=(o,k)=>LoadOlder();past.Children.Add(older);past.Children.Add(messages);pendingRead=new MessageReader("",Copy,false,true,engine.Stickers);past.Children.Add(thinking);pendingShell=MessageShell(pendingRead,false);past.Children.Add(pendingShell);
     retryMedia=new Button{Content=WorkView.L("重试这条消息","Retry message"),Style=(Style)FindResource("auxBtn"),HorizontalAlignment=HorizontalAlignment.Left,Visibility=Visibility.Collapsed};
-    retryMedia.Click+=async(_,_)=>{if(!engine.Busy&&timelineSid==engine.Books.Session&&!string.IsNullOrEmpty(lastMedia))await SharedAttachments326.TrySendAsync(engine,lastBody,lastMedia);};
-    past.Children.Add(retryMedia);reading.Content=past;engine.Books.SessionChanged+=Switched;engine.Books.MessagesChanged+=Added;Closed+=(o,k)=>{engine.Books.SessionChanged-=Switched;engine.Books.MessagesChanged-=Added;};}
+    retryMedia.Click+=async(_,_)=>{
+        try{if(!engine.Busy&&timelineSid==engine.Books.Session)await engine.Resume082();}
+        catch(Exception ex){SetReply(Engine.Friendly082(ex),true);}
+    };
+    openBudget=WorkView.Command(Words.T("打开用量与预算"),"\uE9D2",()=>engine.Open("用量与预算"));
+    openBudget.Visibility=Visibility.Collapsed;
+    past.Children.Add(new WrapPanel{Children={retryMedia,openBudget}});reading.Content=past;engine.Books.SessionChanged+=Switched;engine.Books.MessagesChanged+=Added;Closed+=(o,k)=>{engine.Books.SessionChanged-=Switched;engine.Books.MessagesChanged-=Added;};}
  void Switched(string sid){if(!Dispatcher.CheckAccess()){Dispatcher.BeginInvoke(new Action(()=>Switched(sid)));return;}timelineSid="";last="";engine.LastBubbleReply="";if(IsVisible)LoadTimeline(true);}
  void Added(string sid){if(sid!=engine.Books.Session||!IsVisible)return;if(timelinePending)return;timelinePending=true;Dispatcher.BeginInvoke(new Action(()=>{timelinePending=false;if(IsVisible)LoadTimeline(false);}),DispatcherPriority.DataBind);}
  Border MessageShell(MessageReader reader,bool mine,string media=null){
@@ -26,20 +31,25 @@ sealed partial class CompanionBubble {
     DockPanel.SetDock(copy,mine?Dock.Left:Dock.Right);
     copy.VerticalAlignment=VerticalAlignment.Bottom;copy.Margin=new Thickness(2,0,2,6);
     lineBox.Children.Add(copy);lineBox.Children.Add(block);
+    engine.Desk.BindMessage082(lineBox,reader,row,layout);
     if(prepend)messages.Children.Insert(0,lineBox);else messages.Children.Add(lineBox);
     if(animate&&(mine||!streamRevealed))BubbleMotion.Arrive(lineBox,mine,compact);
     if(!mine&&!prepend)streamRevealed=false;
  }
- void LoadTimeline(bool force){string sid=engine.Books.Session;bool animate=!force&&following&&timelineSid==sid;if(force||timelineSid!=sid||newest==0){timelineSid=sid;newest=earliest=0;messages.Children.Clear();lastBody=lastRole=lastMedia="";recentMedia=false;var rows=engine.Books.TailRows(sid,25);historyAvailable=rows.Count>24;foreach(var r in rows.Take(24).Reverse()){RowFrom(r,false,animate&&r==rows[0]);newest=long.Parse(r[0]);if(earliest==0)earliest=newest;lastRole=r[1];lastBody=r[2];lastMedia=r[4];if(lastRole=="user")recentMedia=!string.IsNullOrEmpty(lastMedia);}following=true;}else{var rows=engine.Books.TailRows(sid,100,above:newest);foreach(var r in rows){if(newest==0&&earliest==0)earliest=long.Parse(r[0]);newest=long.Parse(r[0]);RowFrom(r,false,animate&&r==rows[^1]);lastRole=r[1];lastBody=r[2];lastMedia=r[4];if(lastRole=="user")recentMedia=!string.IsNullOrEmpty(lastMedia);}}SizeToMedia();older.Visibility=historyAvailable?Visibility.Visible:Visibility.Collapsed;ShowPending();if(following)BottomLater();}
+ void LoadTimeline(bool force){string sid=engine.Books.Session;bool animate=!force&&following&&timelineSid==sid;if(force||timelineSid!=sid||newest==0){timelineSid=sid;newest=earliest=0;messages.Children.Clear();lastBody=lastRole=lastMedia="";recentMedia=false;var rows=engine.Books.TailRows(sid,25);historyAvailable=rows.Count>24;foreach(var r in rows.Take(24).Reverse()){RowFrom(r,false,animate&&r==rows[0]);newest=long.Parse(r[0]);if(earliest==0)earliest=newest;lastRole=r[1];lastBody=r[2];lastMedia=r[4];if(lastRole=="user")recentMedia=!string.IsNullOrEmpty(lastMedia);}following=true;}else{var rows=engine.Books.TailRows(sid,100,above:newest);foreach(var r in rows){if(newest==0&&earliest==0)earliest=long.Parse(r[0]);newest=long.Parse(r[0]);RowFrom(r,false,animate&&r==rows[^1]);lastRole=r[1];lastBody=r[2];lastMedia=r[4];if(lastRole=="user")recentMedia=!string.IsNullOrEmpty(lastMedia);}}
+    interrupted082=lastRole=="assistant"&&engine.Books.Incomplete(sid,engine.Books.TailRows(sid,1).FirstOrDefault()?[3]);
+    SizeToMedia();older.Visibility=historyAvailable?Visibility.Visible:Visibility.Collapsed;ShowPending();if(following)BottomLater();}
  void BottomLater(){Dispatcher.BeginInvoke(new Action(()=>{if(IsVisible&&following)reading.ScrollToEnd();}),DispatcherPriority.Loaded);}
  void LoadOlder(){if(!historyAvailable||earliest==0)return;following=false;var rows=engine.Books.TailRows(timelineSid,25,below:earliest);var before=reading.ExtentHeight;var pos=reading.VerticalOffset;resetting=true;foreach(var r in rows.Take(24)){RowFrom(r,true);earliest=long.Parse(r[0]);}historyAvailable=rows.Count>24;older.Visibility=historyAvailable?Visibility.Visible:Visibility.Collapsed;reading.UpdateLayout();reading.ScrollToVerticalOffset(Math.Max(0,pos+reading.ExtentHeight-before));resetting=false;}
  internal void BeginMedia(){
     last="";dirty=false;following=true;streamRevealed=false;
-    pendingShell.Visibility=retryMedia.Visibility=Visibility.Collapsed;
+    pendingShell.Visibility=retryMedia.Visibility=openBudget.Visibility=Visibility.Collapsed;
  }
  void ShowPending(){
     if(pendingRead==null)return;
-    retryMedia.Visibility=!engine.Busy&&lastRole=="user"&&!string.IsNullOrEmpty(lastMedia)?Visibility.Visible:Visibility.Collapsed;
+    retryMedia.Content=interrupted082?WorkView.L("继续生成","Continue reply"):WorkView.L("重试这条消息","Retry message");
+    retryMedia.Visibility=!engine.Busy&&(lastRole=="user"||interrupted082)?Visibility.Visible:Visibility.Collapsed;
+    openBudget.Visibility=engine.ShowBudget082&&retryMedia.Visibility==Visibility.Visible?Visibility.Visible:Visibility.Collapsed;
     bool saved=lastRole=="assistant"&&lastBody==last;
     if(engine.WaitingForReply)streamRevealed=false;
     thinking.SetWaiting(engine.WaitingForReply);

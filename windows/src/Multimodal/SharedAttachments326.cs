@@ -49,11 +49,12 @@ internal static partial class SharedAttachments326 {
         if(!owner.IsVisible)return;
         string id=e.Books.Session;
         var list=e.Attachments.Pending(id);
-        var sig=id+"|"+Words.English+"|"+string.Join("/",list.Select(a=>a.Id+a.State+a.Role+a.Summary));
+        var pasting=e.Attachments.Pasting.Where(x=>x.Sid==id).Select(x=>x.Source).ToArray();
+        var sig=id+"|"+Words.English+"|"+pasting.Length+"|"+string.Join("/",list.Select(a=>a.Id+a.State+a.Role+a.Summary));
         if(sig==old)return;
         old=sig;strip.Children.Clear();
-        strip.Visibility=list.Count==0?Visibility.Collapsed:Visibility.Visible;
-        if(list.Count>0)DraftTiles(e,strip,list,Window.GetWindow(strip) is CompanionBubble);
+        strip.Visibility=list.Count==0&&pasting.Length==0?Visibility.Collapsed:Visibility.Visible;
+        if(list.Count+pasting.Length>0)DraftTiles(e,strip,list,Window.GetWindow(strip) is CompanionBubble,pasting);
     }
     void Hook(){e.Attachments.Changed-=Update;e.Attachments.Changed+=Update;old="";Update();}owner.Loaded+=(a,b)=>Hook();owner.Unloaded+=(a,b)=>e.Attachments.Changed-=Update;if(owner.IsLoaded)Hook();owner.IsVisibleChanged+=(a,b)=>{if(owner.IsVisible){old="";Update();}};zone.AllowDrop=true;zone.PreviewDragOver+=(o,k)=>{if(k.Data.GetDataPresent(DataFormats.FileDrop)){k.Effects=DragDropEffects.Copy;k.Handled=true;}};zone.PreviewDrop+=(o,k)=>{if(k.Data.GetData(DataFormats.FileDrop) is string[] paths){k.Handled=true;_=Import(e,paths);}};
     DataObject.AddPastingHandler(editor,(o,k)=>{
@@ -77,7 +78,26 @@ internal static partial class SharedAttachments326 {
         var unavailable=WorkView.Text(WorkView.L("此文件夹里没有可添加的素材。","This folder has no supported files."),13,"secondary",true);
         unavailable.VerticalAlignment=VerticalAlignment.Center;unavailable.TextAlignment=TextAlignment.Center;
         pane.Children.Add(WorkView.Pane(files.Length>0?list:unavailable,9));if(d.ShowDialog()==true)foreach(string x in list.SelectedItems)selected.Add(Path.Combine(p,x));}else selected.Add(p);}if(selected.Count>24)throw new IOException(Words.T("单次最多 24 项，请分批选择"));foreach(var f in selected){try{var a=await e.Attachments.Import(sid,f,e.S.Bool("keepAttachmentCopy"),e.PC.Stopper.Token);e.Event(DisplayTag(a)+" · "+Words.T(a.State)+" · "+a.Label);}catch(Exception ex)when(ex is not OperationCanceledException){e.Event(Path.GetFileName(f)+"："+U.Safe(ex.Message));}}e.Attachments.Notify();}catch(Exception ex){e.Event(U.Safe(ex.Message));}}
- internal static async void StoreBitmap(Engine e,BitmapSource img){try{var dir=Path.Combine(e.S.Attachments,"captures");Directory.CreateDirectory(dir);var path=Path.Combine(dir,"截图-"+U.Id()+".png");var en=new PngBitmapEncoder();en.Frames.Add(BitmapFrame.Create(img));using(var st=File.Create(path))en.Save(st);await Import(e,new[]{path});}catch(Exception ex){e.Event(ex.Message);}}
+ internal static async void StoreBitmap(Engine e,BitmapSource img){
+    string sid=e.Books.Session;
+    try{
+        if(!img.IsFrozen){img=img.CloneCurrentValue();img.Freeze();}
+        e.Attachments.Pasting.Add((sid,img));e.Attachments.Notify();
+        using var hold=e.S.HoldStorage();
+        var dir=Path.Combine(e.S.CacheRoot,"paste");
+        StoragePaths.Plain(dir);Directory.CreateDirectory(dir);
+        string path=Path.Combine(dir,"截图-"+U.Id()+".png");
+        try{
+            await Task.Run(()=>{
+                var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(img));
+                using var st=new FileStream(path,FileMode.CreateNew,FileAccess.Write);encoder.Save(st);
+            });
+            var a=await e.Attachments.Import(sid,path,true,e.PC.Stopper.Token);
+            e.Event(DisplayTag(a)+" · "+Words.T(a.State));
+        }finally{if(File.Exists(path))File.Delete(path);}
+    }catch(Exception ex){e.Event(U.Safe(ex.Message));e.Desk.Notice082(WorkView.L("粘贴失败，请再试一次。","Paste failed. Please try again."));}
+    finally{e.Attachments.Pasting.Remove((sid,img));e.Attachments.Notify();}
+ }
  internal static string DisplayTag(MediaAsset326 a)=>Words.English?a.EnglishTag:a.Tag;
  internal static BitmapImage Cover(Engine e,MediaAsset326 a,int width){
     try{return Picture(a.Kind=="视频"?e.AttachmentPictures326(a).FirstOrDefault():InspectorIndex326.SafeThumb(e,a),width);}
@@ -110,6 +130,9 @@ internal static partial class SharedAttachments326 {
     if(e.Attachments==null)return false;
     string sid=e.Books.Session;
     bool retry=retryIds!=null;
+    if(!retry&&e.Attachments.Pasting.Any(x=>x.Sid==sid)){
+        e.Desk.Notice082(WorkView.L("正在准备粘贴的图片，请稍候再发。","Your image is still loading. Send it in a moment."));return true;
+    }
     var items=retry?e.Attachments.Sent(sid,retryIds):e.Attachments.Mentioned(sid,text);
     if(retry&&items.Count!=retryIds.Split(',').Length){
         e.Event(WorkView.L("原附件已移除，请重新添加。","A sent attachment is missing. Add it again."));return true;
@@ -155,6 +178,12 @@ internal static partial class SharedAttachments326 {
         var target=ReverseInstructions.Target(text,groups);
         var route=e.AI.TaskRoute(target??Models.SelectTask(text,groups),visualWanted);
         bool localOnly=e.S.Bool("attachmentsLocalOnly")||route.LocalFallback;
+        if(route.LocalFallback&&visualWanted&&!e.S.Bool("attachmentsLocalOnly")&&route.Task!=AttachmentTask326.Generate){
+            string how=route.Role=="reversePrompt"?WorkView.L("验证反推模型视觉","Verify reverse prompt vision"):
+                route.Role=="videoPrompt"?WorkView.L("验证分镜模型视觉","Verify storyboard vision"):WorkView.L("测试图片理解","Test image understanding");
+            local.Insert(0,WorkView.L($"本次未发送图片。请先在「模型与连接」中配置模型，点击「{how}」后重试。\n\n",
+                $"The image stayed on this PC. In Models, configure a model and choose “{how}”, then retry.\n\n"));
+        }
         if(!localOnly&&(e.AI.Base().AbsoluteUri!=route.Base||e.S.Get("provider")!=route.Provider))throw new OperationCanceledException(WorkView.L("服务配置刚刚改变，请重新发送。","Connection settings changed. Send again."));
         ct.Token.ThrowIfCancellationRequested();
         if(e.Books.Session!=sid)return true;
@@ -164,7 +193,7 @@ internal static partial class SharedAttachments326 {
             e.Desk.AcceptShared326(sid,text);
             e.Attachments.Consume(items);
         }
-        accepted=true;e.Partial="";e.LastBubbleReply="";
+        accepted=true;e.Activity="";e.Partial="";e.LastBubbleReply="";
         e.bubble?.BeginMedia();e.Desk.FollowMedia(sid);e.Pet?.Interact();
         e.MediaWaiting(!localOnly);e.Desk.RenderChat();
         string result=localOnly?WorkView.L("【本机提取；未进行模型语义分析】\n","[Local extraction only]\n")+local:
@@ -179,12 +208,11 @@ internal static partial class SharedAttachments326 {
     }catch(Exception ex){
         bool stopped=started&&(e.ChatCancel.IsCancellationRequested||stop.IsCancellationRequested);
         string message=stopped?WorkView.L("已停止。","Stopped."):
-            ex is TimeoutException?WorkView.L("模型响应超时，请重试。","The model timed out. Try again."):
-            WorkView.L("未完成：","Could not finish: ")+U.Safe(ex.Message);
+            Engine.Friendly082(ex);
         e.Event(message);
         if(e.Books.Session==sid){
-            e.Partial=accepted&&!string.IsNullOrWhiteSpace(e.Partial)?e.Partial+"\n\n"+message:message;
-            e.ShowMultimodal326(e.Partial);
+            if(accepted)e.Interrupted082(message,ex is BudgetLimit082);
+            else{e.Partial=message;e.ShowMultimodal326(message);}
         }
         return true;
     }finally{

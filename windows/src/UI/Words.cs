@@ -10,6 +10,13 @@ internal sealed class Words : IValueConverter {
     internal static bool English;
     internal static string Translation(string key)=>key!=null && Labels.TryGetValue(key,out var value)?value:key;
     internal static string T(string key)=>English?Translation(key):key;
+    internal static string Activity(string value){
+        if(!English||string.IsNullOrEmpty(value))return value??"";
+        var m=System.Text.RegularExpressions.Regex.Match(value,@"^(图片|视频|音频|文档)(\d+) · ([^·]+?)( · .*)?$");
+        if(!m.Success)return T(value);
+        string kind=m.Groups[1].Value switch{"图片"=>"Image","视频"=>"Video","音频"=>"Audio",_=>"Document"};
+        return kind+" "+m.Groups[2].Value+" · "+T(m.Groups[3].Value)+m.Groups[4].Value;
+    }
     public object Convert(object value,Type type,object parameter,CultureInfo culture)=>value is StickerAsset sticker?(sticker.Builtin?T(sticker.Name):sticker.Name):value is string s?T(s):value;
     public object ConvertBack(object value,Type type,object parameter,CultureInfo culture)=>throw new NotSupportedException();
     static DataTemplate options;
@@ -232,7 +239,7 @@ internal sealed class Words : IValueConverter {
         ["仅重置七个全局组合键，不影响其他偏好。"]="Reset all seven global shortcuts. Other preferences will stay the same.",
         ["删除记忆"]="Delete memory",
         ["清空长期记忆"]="Clear long-term memory",
-        ["不可撤销。可先在迁移页备份。"]="This cannot be undone. You can back up your memories in Backup and migration first.",
+        ["不可撤销。可先在「备份与换机」页备份。"]="This cannot be undone. You can back up your memories in Backup & transfer first.",
         ["清理预览缓存"]="Clear preview cache",
         ["重置界面位置"]="Reset position",
         ["只重置宠物尺寸和窗口位置？"]="Reset the companion size and window position?",
@@ -439,7 +446,7 @@ internal sealed class Words : IValueConverter {
         ["用量与预算"]="Usage",
         ["快捷键"]="Shortcuts",
         ["数据与存储"]="Storage",
-        ["备份与迁移"]="Backup",
+        ["备份与换机"]="Backup & transfer",
         ["高级"]="Advanced",
         ["关于"]="About",
         ["模型"]="Model",
@@ -493,7 +500,6 @@ internal sealed class Words : IValueConverter {
         ["复制正文"]="Copy text",
         ["详情"]="Details",
         ["归档"]="Archived",
-        ["选择左侧的一条记录，查看命令、返回或补丁。"]="Select an entry to view the command, result or patch.",
         ["正在识别本机会话…"]="Looking for local sessions…",
         ["未找到 rollout 日志；可用 --home 指定 CODEX_HOME。"]="No logs found. Use --home to set CODEX_HOME.",
         ["模型未记录"]="Unknown model",
@@ -514,7 +520,7 @@ internal sealed class Words : IValueConverter {
         ["执行日志"]="Logs",
         ["电脑操作"]="Desktop",
         ["屏幕视觉"]="Screen",
-        ["本地文件"]="Files",
+        ["本地文件"]="Local files",
         ["浏览器"]="Browser",
         ["附件分析"]="Attachments",
         ["创作与提示词"]="Prompts",
@@ -639,7 +645,7 @@ internal sealed class Words : IValueConverter {
         ["尺寸百分比"]="Scale (%)",
         ["尺寸百分比（40–500）"]="Scale (40–500%)",
         ["触发方式"]="Trigger",
-        ["创建快照"]="Create snapshot",
+        ["立即备份"]="Back up now",
         ["创作要求"]="Brief",
         ["从真实目录选择模型"]="Pick from catalog",
         ["打个招呼"]="Say hello",
@@ -649,7 +655,7 @@ internal sealed class Words : IValueConverter {
         ["打开表情收藏与管理"]="Manage stickers",
         ["打开独立浏览器"]="Open browser",
         ["打开独立任务调度与成果…"]="Tasks and results…",
-        ["打开快照目录"]="Open snapshots",
+        ["查看备份文件"]="View backup files",
         ["打开时间线…"]="Open timeline…",
         ["打开所选应用"]="Launch selected app",
         ["当前会话媒体"]="Chat media",
@@ -674,11 +680,11 @@ internal sealed class Words : IValueConverter {
         ["分析已预览文字"]="Analyze preview",
         ["服务商语音"]="Cloud voice",
         ["浮层显示秒数"]="Display duration (s)",
-        ["附带全部产物文件"]="Include outputs",
-        ["附带已复制的附件原件"]="Include copied attachments",
+        ["包含 MIU 生成的文件"]="Include files created by MIU",
+        ["包含已保存的图片和附件"]="Include saved images and attachments",
         ["复制此条"]="Copy entry",
         ["复制到子目录"]="Copy to subfolder",
-        ["覆盖恢复…"]="Replace and restore…",
+        ["替换当前数据…"]="Replace current data…",
         ["改名"]="Rename",
         ["改名前缀"]="Rename prefix",
         ["更新选中"]="Update",
@@ -689,8 +695,8 @@ internal sealed class Words : IValueConverter {
         ["固定 / 智能空闲间隔"]="Idle interval",
         ["关系设定"]="Relationship",
         ["好奇心"]="Curiosity",
-        ["合并恢复"]="Merge",
-        ["合并恢复…"]="Merge backup…",
+        ["合并已有数据"]="Merge",
+        ["合并已有数据…"]="Merge backup…",
         ["互动频率"]="Frequency",
         ["画面比例（可选）"]="Aspect ratio",
         ["画面预览"]="Preview",
@@ -729,10 +735,10 @@ internal sealed class Words : IValueConverter {
         ["开心"]="Happy",
         ["可拖入多个文件，或按 Ctrl+V 粘贴图片。"]="Drop files or paste images with Ctrl+V.",
         ["可先创建只含设置、记忆与聊天的快速备份。"]="Quick backups include preferences, memories and chats.",
-        ["可选择网络盘或云同步目录。此处只保存 ZIP 快照。"]="A network or cloud folder can store ZIP snapshots.",
+        ["可选择网络盘或云同步目录。此处只保存 ZIP 备份。"]="A network or cloud folder can store ZIP backups.",
         ["空闲休眠分钟数"]="Sleep after (min)",
         ["快速"]="Quick",
-        ["快照目标"]="Snapshot folder",
+        ["备份保存位置"]="Backup location",
         ["扩展名，例如 psd,png"]="Extensions, e.g. psd,png",
         ["扩展名；留空包含所有允许的格式"]="Extensions (blank for all)",
         ["聊天、记忆和附件可放在不同的本机磁盘。更换位置会保留原文件。"]="Choose local drives for chats, memories and files. Originals are kept.",
@@ -825,7 +831,12 @@ internal sealed class Words : IValueConverter {
         ["傲娇"]="Reserved",
         ["等待本地会话写入事件。"]="Waiting for local events.",
         ["尚未绑定会话"]="No session selected",
-        ["统一存储根"]="Storage root",
+        ["资料主目录"]="Main data folder",
+        ["当前实际路径"]="Current folder",
+        ["资料大小"]="Data size",
+        ["操作状态"]="Operation status",
+        ["按时间倒序排列的活动"]="Activity, newest first",
+        ["会话素材列表"]="Conversation attachments",
         ["投递与语音"]="Delivery and voice",
         ["图片提示词反推"]="Image to prompt",
         ["完成啦"]="Done",
@@ -862,7 +873,7 @@ internal sealed class Words : IValueConverter {
         ["选项目"]="Choose project",
         ["选择动作后，在独立伙伴与此处预览。共享的素材会明确标注。"]="Select an animation to preview it here and on the desktop.",
         ["选择会话素材"]="Choose chat files",
-        ["选择快照目录…"]="Choose folder…",
+        ["更改保存位置…"]="Choose folder…",
         ["选择目标窗口"]="Choose window",
         ["选择目录"]="Choose folder",
         ["选择日志根目录"]="Choose logs folder",

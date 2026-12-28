@@ -101,7 +101,7 @@ sealed partial class Desk
     long lastSelectionRevision326=-1;internal bool HasShared326(string sid) {
         if(sid==null || e.Attachments==null)return false;
         if(!watching326){watching326=true;e.Attachments.Changed+=()=>{checkedSession326=null;if(MountedChat)UpdateSendAvailability();e.bubble?.Sync();};}
-        long rev=System.Threading.Interlocked.Read(ref e.Attachments.SelectionRevision);if(checkedSession326!=sid||lastSelectionRevision326!=rev){lastSelectionRevision326=rev;hasPending326=e.Attachments.Pending(sid).Any();checkedSession326=sid;}return hasPending326;
+        long rev=System.Threading.Interlocked.Read(ref e.Attachments.SelectionRevision);if(checkedSession326!=sid||lastSelectionRevision326!=rev){lastSelectionRevision326=rev;hasPending326=e.Attachments.Pending(sid).Any()||e.Attachments.Pasting.Any(x=>x.Sid==sid);checkedSession326=sid;}return hasPending326;
     }
     sealed record SharedSubmission(string Session,string Text,Action Accepted);
     SharedSubmission sharedSubmit326;
@@ -127,7 +127,7 @@ sealed partial class Desk
     internal void FromBubble326(string text,string target)
     {
         if(target=="Codex") { e.Open(target);if(taskEditor326!=null){if(text.Length>0)taskEditor326.AppendText((taskEditor326.Text.Length>0?"\n":"")+text);taskEditor326.CaretIndex=taskEditor326.Text.Length;FocusWhenReady326(taskEditor326);}return; }
-        e.Open("聊天"); if(text.Length>0)ComposeV4(text);FocusWhenReady326(conversationEditor);
+        e.Open("聊天"); if(text.Length>0&&text!=SavedDraft082())ComposeV4(text);FocusWhenReady326(conversationEditor);
         if(target=="历史"){showingHistory=true;ArrangeChat();conversationQuery.Focus();}
     }
     internal void HomeSubmit326(){

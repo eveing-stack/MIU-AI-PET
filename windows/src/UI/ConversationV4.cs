@@ -75,7 +75,7 @@ sealed partial class Desk
     readonly Dictionary<string, ChatDraft> conversationDrafts = new();
     Grid conversationView, conversationPane, chatComposer; Border conversationRail; ColumnDefinition historyColumn;
     TextBox conversationEditor, conversationQuery; ListBox conversationIndex;
-    StackPanel conversationRows, attachmentStrip; DockPanel incomingRow; MessageReader conversationLive; ThinkingIndicator thinking; TextBlock conversationTitle, conversationState;
+    StackPanel conversationRows, attachmentStrip; Border replyActions082; DockPanel incomingRow; MessageReader conversationLive; ThinkingIndicator thinking; TextBlock conversationTitle, conversationState;
     ChatScroll conversationScroll; Button drawerClose, sendButton, voiceButton, historyButton, newButton, modelButton;
     DispatcherTimer streamClock, searchClock;
     string activeRequestSession, conversationId, pendingStream = "", voiceSession, queryText = "";
@@ -87,7 +87,7 @@ sealed partial class Desk
     bool MountedChat => conversationView != null && ReferenceEquals(scroll.Content, conversationView) && page == "聊天";
     bool CurrentChat(string id) => MountedChat && id == conversationId && id == e.Books.Session;
     bool SessionLocked => e.Busy || reviewing || recognizing || e.Voice.Recording;
-    ChatDraft DraftFor(string id) { if (!conversationDrafts.TryGetValue(id, out var d)) conversationDrafts[id] = d = new(); return d; }
+    ChatDraft DraftFor(string id) { if (!conversationDrafts.TryGetValue(id, out var d)) conversationDrafts[id] = d = new(){Text=e.Books.LoadDraft(id)}; return d; }
     static TextBlock ChatText(string text, double size = 14, string tone = "ink", bool bold = false) => MarkdownV4.Text(Words.T(text), size, tone, bold);
     Button ChatAction(string name, Action action, bool primary = false)
     {
@@ -126,15 +126,19 @@ sealed partial class Desk
         var export = ChatAction("导出", ExportChat); DockPanel.SetDock(export, Dock.Right); bar.Children.Add(export);
         var copySession=ChatCopy.Icon("复制会话",()=>ChatCopy.Session(e.Books,ChatNotice),true);
         DockPanel.SetDock(copySession,Dock.Right);bar.Children.Add(copySession);
+        var favorites=ChatIcon(WorkView.L("收藏的消息","Favorites"),"\uE734",()=>SearchMessages082(true));
+        DockPanel.SetDock(favorites,Dock.Right);bar.Children.Add(favorites);
+        var messages=ChatIcon(WorkView.L("搜索全部消息","Search all messages"),"\uE721",()=>SearchMessages082(false));
+        DockPanel.SetDock(messages,Dock.Right);bar.Children.Add(messages);
         conversationTitle = ChatText("新对话", 14, "ink", true); conversationTitle.TextWrapping = TextWrapping.NoWrap; conversationTitle.TextTrimming = TextTrimming.CharacterEllipsis; conversationTitle.VerticalAlignment = VerticalAlignment.Center;
         bar.Children.Add(conversationTitle); var line = new Border { Child = bar, BorderThickness = new Thickness(0, 0, 0, 1) }; line.SetResourceReference(Border.BorderBrushProperty, "hair"); ChatRow(conversationPane, line, 0);
         conversationRows=new StackPanel();
         conversationLive=new MessageReader("",CopyChatText,false,true,e.Stickers);
         incomingRow=MessageLine(conversationLive,false);incomingRow.Visibility=Visibility.Collapsed;
         var reading = new StackPanel { MaxWidth = 740, Margin = new Thickness(20, 8, 20, 4) };
-        reading.Children.Add(conversationRows);reading.Children.Add(thinking=new ThinkingIndicator());reading.Children.Add(incomingRow);
+        reading.Children.Add(conversationRows);reading.Children.Add(thinking=new ThinkingIndicator());reading.Children.Add(incomingRow);reading.Children.Add(replyActions082=new Border());
         conversationScroll = new ChatScroll { Content = reading, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
-        ChatRow(conversationPane, conversationScroll, 1); ChatRow(conversationPane, BuildChatComposer(), 2);
+        ChatRow(conversationPane, conversationScroll, 1); AddBottom082(); ChatRow(conversationPane, BuildChatComposer(), 2);
         scroll.Content = g; showingHistory = false; BindChatSession(e.Books.Session);
         g.SizeChanged += (_, _) => { if (MountedChat && ReferenceEquals(g, conversationView)) ArrangeChat(); };
         g.Unloaded += (_, _) => { if (ReferenceEquals(g, conversationView)) { streamClock?.Stop(); searchClock?.Stop(); historyGeneration++; } };
@@ -255,7 +259,7 @@ sealed partial class Desk
     {
         if(!e.Ask("删除此会话？",chat.Title+"\n"+Words.T("将删除此会话的消息、分析及附件索引。独立记忆、提示词收藏和原始文件保留。"))||SessionLocked||receipt!=null)return;
         bool active=CurrentChat(chat.Id);
-        var next=e.Books.DeleteConversation(chat.Id);
+        FlushDraft082();var next=e.Books.DeleteConversation(chat.Id);
         conversationDrafts.Remove(chat.Id);
         if(lastImageSession==chat.Id){lastChatImage=null;lastImageSession=null;}
         if(active){e.Partial="";BindChatSession(next,true);RenderChatV4();}
@@ -285,7 +289,7 @@ sealed partial class Desk
         int version = ++historyGeneration; string q = queryText;
         try
         {
-            var rows = await Task.Run(() => e.Books.History(q).Select(x => new HistoryRow(x[0], string.IsNullOrWhiteSpace(x[1]) ? Words.T("未命名会话") : x[1].ReplaceLineEndings(" "), x[2], x[3]!="0")).ToList());
+            var rows = await Task.Run(() => e.Books.History(q).Select(x => new HistoryRow(x[0], x[2]=="" ? WorkView.L("未发送的草稿","Unsent draft") : string.IsNullOrWhiteSpace(x[1]) ? Words.T("未命名会话") : x[1].ReplaceLineEndings(" "), x[2], x[3]!="0")).ToList());
             if (Dispatcher.HasShutdownStarted) return;
             await Dispatcher.InvokeAsync(()=> { if (version != historyGeneration || !MountedChat) return;
                 changingIndex = true;
@@ -315,7 +319,7 @@ sealed partial class Desk
             VerticalScrollBarVisibility=ScrollBarVisibility.Auto, HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled };
         AutomationProperties.SetName(conversationEditor, Words.T("消息草稿")); inner.Children.Add(conversationEditor);
         BindShared326(conversationEditor, conversationView, sharedStrip);
-        conversationEditor.TextChanged += (_, _) => { if (!replacingEditor && CurrentChat(conversationId)) { DraftFor(conversationId).Text = conversationEditor.Text; UpdateSendAvailability(); if (!SessionLocked) ChatNotice("Enter 发送 · Shift+Enter 换行"); } };
+        conversationEditor.TextChanged += (_, _) => { if (!replacingEditor && CurrentChat(conversationId)) { SetDraft082(conversationId,conversationEditor.Text,conversationEditor); UpdateSendAvailability(); if (!SessionLocked) ChatNotice("Enter 发送 · Shift+Enter 换行"); } };
         ChatKeys326.Bind(conversationEditor, s, () => { if (CanPreviewDraft()) Run(() => SubmitChat(false)); }, () => ChatKeys326.Recent(e), () => { if (e.Busy) e.ChatCancel.Cancel(); });
         var tools = new Grid();
         tools.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -418,8 +422,8 @@ sealed partial class Desk
             actions.Children.Add(stamp);
         }
         actions.Children.Add(reader.CopyButton(mine));
-        if(retryable){
-            var retry=ChatIcon(retryAttachment?WorkView.L("重试这条消息","Retry message"):"重新生成","\uE72C",()=>Run(()=>SubmitChat(true)));
+        if(retryable&&!mine){
+            var retry=ChatIcon("重新生成","\uE72C",()=>Run(()=>SubmitChat(true)));
             retry.MinHeight=retry.Height=retry.Width=26;
             actions.Children.Add(retry);
         }
@@ -435,7 +439,7 @@ sealed partial class Desk
 
     public void RenderChatV4()
     {
-        PinChatRequest();
+        UpdatePresence();PinChatRequest();
         if (!MountedChat) return;
         bool reset = conversationId != e.Books.Session; if (reset) BindChatSession(e.Books.Session);
         bool follow = reset || AtChatEnd(); streamClock?.Stop();
@@ -468,11 +472,27 @@ sealed partial class Desk
             if(reuse.TryGetValue(stamp,out var old)){items.Add(old);continue;}
             var reader=new MessageReader(r[2],CopyChatText,!mine,stickers:e.Stickers,openLink:url=>new Browser(e,url).Show());
             var row=MessageLine(reader,mine,r[3],retryable,r[4]);
-            row.Tag=stamp;
+            row.Tag=stamp;BindMessage082(row,reader,r);
             items.Add(row);
             if(r==rows[^1] && follow && beforeMessage==0 && ((mine && e.WaitingForReply && lastSentAnimation!=r[0]) ||
                 (!mine && !e.Busy && thinking.Visibility==Visibility.Visible))){
                 if(mine)lastSentAnimation=r[0]; BubbleMotion.Arrive(row,mine,r[2].Length<90&&double.IsFinite(reader.MaxWidth));
+            }
+        }
+        replyActions082.Child=null;
+        if(!e.Busy&&beforeMessage==0&&rows.Count>0){
+            var last=rows[^1];
+            bool resume=last[1]=="assistant"&&e.Books.Incomplete(conversationId,last[3]);
+            if(resume||last[1]=="user"){
+                var retry=WorkView.Command(resume?WorkView.L("继续生成","Continue reply"):WorkView.L("重试这条消息","Retry message"),
+                    resume?"\uE768":"\uE72C",()=>Run(e.Resume082));
+                retry.HorizontalAlignment=HorizontalAlignment.Left;retry.Margin=new Thickness(46,1,0,5);
+                if(e.ShowBudget082){
+                    var links=new WrapPanel();
+                    links.Children.Add(retry);
+                    links.Children.Add(WorkView.Command(Words.T("打开用量与预算"),"\uE9D2",()=>Select("用量与预算")));
+                    replyActions082.Child=links;
+                }else replyActions082.Child=retry;
             }
         }
         // Preserve the live readers, including their selection and animated stickers.
@@ -485,6 +505,7 @@ sealed partial class Desk
         if(anchor!=null)conversationScroll.KeepPosition(anchor,y);
         pendingStream = beforeMessage == 0 ? e.Partial ?? "" : ""; PaintChatStream(); if (follow && beforeMessage == 0) conversationScroll.ScrollToEnd();
         RefreshChatControls(); RefreshStage(); QueueIndex();
+        (chatBottom082.Tag as Action)?.Invoke();
     }
     bool CanPreviewDraft()
     {
@@ -519,7 +540,7 @@ sealed partial class Desk
     }
     void AppendDraft(string sid, string text)
     {
-        var d = DraftFor(sid); d.Text = d.Text.Length == 0 ? text : d.Text + "\n" + text;
+        var d = DraftFor(sid); SetDraft082(sid,d.Text.Length == 0 ? text : d.Text + "\n" + text);
         if (CurrentChat(sid)) { conversationEditor.Text = d.Text; conversationEditor.CaretIndex = conversationEditor.Text.Length; }
     }
     public void AcknowledgeV4(string text)
@@ -527,7 +548,7 @@ sealed partial class Desk
         // Calls from the tray/bubble can contain identical words. Only a receipt created by this editor consumes its draft.
         if (e.HandlingMedia326) AcceptShared326(e.Books.Session, text);
         var r = receipt; if (r == null || r.Session != e.Books.Session || r.Payload != text) return;
-        var d = DraftFor(r.Session); if (d.Text == r.Typed && ReferenceEquals(d.File, r.File)) { d.Text = ""; d.File = null; if (CurrentChat(r.Session)) { conversationEditor.Clear(); RefreshStage(); } } receipt = null;
+        var d = DraftFor(r.Session); if (d.Text == r.Typed && ReferenceEquals(d.File, r.File)) { SetDraft082(r.Session,""); d.File = null; if (CurrentChat(r.Session)) { conversationEditor.Clear(); RefreshStage(); } } receipt = null;
     }
     static UIElement ReviewText(string text) => new TextBox { Text = text, IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
     bool ShowChatReview(string title, string scope, string accept, params (string name, UIElement content)[] sections)
@@ -639,7 +660,7 @@ sealed partial class Desk
         {
             if (file != null) { ChatNotice("此草稿同时有单项预览和附件库素材。请先移除一方，再发送。"); return; }
             reviewing = true; RefreshChatControls();
-            try { if (await SendShared326(sid, typed, () => { if (draft.Text == typed) { draft.Text = ""; if (CurrentChat(sid)) conversationEditor.Clear(); } })) return; }
+            try { if (await SendShared326(sid, typed, () => { if (draft.Text == typed) SetDraft082(sid,""); })) return; }
             finally { reviewing = false; RefreshChatControls(); }
             // A different view removed the last attachment while this editor was active. Review again.
             ChatNotice("附件已变化，请重新预览。"); return;

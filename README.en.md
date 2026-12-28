@@ -9,11 +9,19 @@
 
 MIU is a little digital cat that lives on your desktop. Click to talk through an idea. When you get back to work, MIU settles in for a nap.
 
-**V0.8.1 · Windows 11 x64** · [Download installer](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.8.1/MIU-AI-PET-V0.8.1-Setup-x64.exe) · [Portable ZIP](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.8.1/MIU-AI-PET-V0.8.1-Portable-x64.zip) · [Release notes and SHA-256](https://github.com/eveing-stack/MIU-AI-PET/releases/tag/windows-v0.8.1)
+**V0.8.2 · Windows 11 x64** · [Download installer](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.8.2/MIU-AI-PET-V0.8.2-Setup-x64.exe) · [Portable ZIP](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.8.2/MIU-AI-PET-V0.8.2-Portable-x64.zip) · [Release notes and SHA-256](https://github.com/eveing-stack/MIU-AI-PET/releases/tag/windows-v0.8.2)
 
-**What’s new** — Click a pasted screenshot to zoom in. Send it with your message, then start your next draft. Set separate image and video instructions in **Settings → Prompt rules**. By default you get just the prompt. MIU stays quiet when you hover and plays a sound when you click.
+**What’s new**　See, edit and lock MIU’s memories or import them from another assistant. Quote messages, keep drafts and reorder images. Take your saved data to a new PC in a `.miu` file. [Full changelog](CHANGELOG.md#en)
 
 A fresh installation starts MIU at Windows sign-in by default. For portable use, extract the entire ZIP and run `MIU-AI-PET.exe`. Both builds are unsigned. Check for updates in **Settings → About**.
+
+### “Remember: I prefer short answers with an example.”
+
+New profiles automatically save messages that begin with “Remember:”. Open **Character → Memory** to see the entry, its source and the time you saved it. Edit, lock or delete it whenever you like.
+
+Already use another assistant? Choose **Import from AI**, copy the template into your other chat, then paste the reply back into MIU. Pick the memories you want to keep.
+
+<img src="assets/memory-en.png" width="100%" alt="MIU Memory in dark mode showing five sample entries, sources, pins and locks">
 
 ### “Let’s watch the meteor shower.”
 

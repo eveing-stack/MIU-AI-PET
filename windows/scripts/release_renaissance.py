@@ -17,7 +17,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 BRAND = runpy.run_path(str(ROOT/'scripts/brand_apphost.py'))
 FFMPEG = runpy.run_path(str(ROOT/'scripts/release_ffmpeg326.py'))
-VERSION, EDITION = '0.8.1', 'Living Companion'
+VERSION, EDITION = '0.8.2', 'Living Companion'
 PREFIX = 'MIU-AI-PET-V'+VERSION
 FOLDER = PREFIX+'-Release'
 SETUP, PORTABLE, SOURCE, BACKUP = [PREFIX+x for x in ('-Setup-x64.exe','-Portable-x64.zip','-Source.zip','-Backup.zip')]
@@ -31,7 +31,7 @@ NATIVE_HASHES = {'pet.json':'1bcba584ffb6e33c0d9d3cd60a4e38c0f192594047c09c40876
 MEDIA = [PET+n for n in NATIVE_HASHES] + ['assets/character/'+n for n in ('hd-frames.zip','atlas.png','MIU-character-master.png')] + ['assets/animation-config.json','assets/welcome.wav','assets/pet-sounds.zip']
 CONFIG = ['config/personality.json','config/system-prompt.txt']
 RUNTIME_SCRIPTS = ('LocalMedia','Install-Native-Pet','Uninstall-Native-Pet','Common','Backup','Restore','Diagnose','Start','Stop')
-LICENSES = ('LICENSE.txt','ThirdPartyNotices.txt','WebView2-LICENSE.txt','PdfPig-LICENSE.txt')
+LICENSES = ('MIU-LICENSE.txt','THIRD-PARTY-NOTICES.txt','LICENSE.txt','ThirdPartyNotices.txt','WebView2-LICENSE.txt','PdfPig-LICENSE.txt')
 PUBLIC_DOCS = ('README-使用说明.md','README-快捷键.md','README-权限管理.md','README-API配置.md','README-Codex联动.md','README-迁移说明.md','CHANGELOG.md','UI-QA-REPORT.md','BUGFIX-REPORT.md','FUNCTIONAL-TEST-REPORT.md','SECURITY-REPORT.md','MIGRATION-REPORT.md')
 REPORTS = ('self', 'renaissance', 'living328', 'migration328')
 PDFPIG_HASHES = {
@@ -125,7 +125,7 @@ def source_files(root):
 
 def managed_version(path):
     result=subprocess.run(['pwsh','-NonInteractive','-NoProfile','-Command',
-        '$f=$env:MIU_RELEASE_BINARY;$v=[Diagnostics.FileVersionInfo]::GetVersionInfo($f);if($v.ProductName -cne "MIU AI PET" -or "$($v.FileMajorPart).$($v.FileMinorPart).$($v.FileBuildPart).$($v.FilePrivatePart)" -ne "0.8.1.0"){throw "Managed DLL product/file version must be MIU AI PET 0.8.1.0"};[Reflection.AssemblyName]::GetAssemblyName($f).Version.ToString()'],
+        '$f=$env:MIU_RELEASE_BINARY;$v=[Diagnostics.FileVersionInfo]::GetVersionInfo($f);if($v.ProductName -cne "MIU AI PET" -or "$($v.FileMajorPart).$($v.FileMinorPart).$($v.FileBuildPart).$($v.FilePrivatePart)" -ne "0.8.2.0"){throw "Managed DLL product/file version must be MIU AI PET 0.8.2.0"};[Reflection.AssemblyName]::GetAssemblyName($f).Version.ToString()'],
         env={**os.environ,'MIU_RELEASE_BINARY':str(path)},check=True,capture_output=True,text=True)
     return result.stdout.strip()
 
@@ -149,7 +149,7 @@ def amd64(path):
 
 def payload_files(root, payload, src):
     v=load(checked(payload/'version.json')); need((v.get('version'),v.get('edition'),v.get('arch'),v.get('name'),v.get('english'))==(VERSION,EDITION,'win-x64','MIU AI PET',BRAND['PRODUCT']),'Wrong payload version/edition/arch/brand')
-    need(managed_version(checked(payload/(APP+'.dll')))=='0.8.1.0','Managed DLL version is not 0.8.1.0')
+    need(managed_version(checked(payload/(APP+'.dll')))=='0.8.2.0','Managed DLL version is not 0.8.2.0')
     BRAND['verify'](checked(payload/(APP+'.exe')))
     cfg=load(checked(payload/(APP+'.runtimeconfig.json')))['runtimeOptions']; framework={i['name'] for i in cfg.get('includedFrameworks',[]) if i['version'].startswith('10.')}
     need(cfg.get('tfm')=='net10.0' and {'Microsoft.WindowsDesktop.App','Microsoft.NETCore.App'}<=framework,'Missing self-contained .NET 10 Desktop runtime')
@@ -201,8 +201,9 @@ def data_for(root, payload):
     need(receipt=={'version':VERSION,'sourceSha256':tree_hash(sh),'assemblySha256':ph[APP+'.dll']},'Rebuild the frozen source: business assembly receipt mismatch')
     for n in files.keys() & src.keys():need(ph[n]==sh[n],'Publish/source mismatch: '+n)
     for n,h in PDFPIG_HASHES.items():need(ph[n]==h,'Unexpected NuGet PdfPig binary: '+n)
+    need(ph['MIU-LICENSE.txt']==sh['LICENSE'],'Application license mismatch')
     need(ph['PdfPig-LICENSE.txt']==sh['scripts/PdfPig-LICENSE.txt']==PDFPIG_LICENSE_SHA,'Unexpected PdfPig license')
-    need(sh[ICON]==ICON_SHA,'Reviewed 0.8.1 icon changed')
+    need(sh[ICON]==ICON_SHA,'Reviewed 0.8.2 icon changed')
     for n,h in {'config/personality.json':'bef4130fe59143ffdeb0a2f0f84713ed8a8196b3b58b448eab1f692d5c2e1a43','config/system-prompt.txt':'2fa13aa0a29391382d458e0072c8e14115f50470fabdb26207c9c5942f9fbe0e'}.items():need(sh[n]==h,'Default source config changed; review public template: '+n)
     for n,h in NATIVE_HASHES.items():need(sh[PET+n]==h,'Native asset changed: '+n)
     identity={'version':VERSION,'edition':EDITION,'payloadSha256':tree_hash(ph),'sourceSha256':tree_hash(sh),'assemblySha256':ph[APP+'.dll']}
@@ -213,7 +214,7 @@ def evidence(root, identity):
     receipt=load(checked(root/'release-evidence.json'))
     for k,v in identity.items():need(receipt.get(k)==v,'QA receipt differs: '+k)
     need(receipt.get('approved') is True,'Release review has not been approved')
-    reports=receipt['reports'];need(set(reports)==set(REPORTS),'Missing self/Renaissance/Companion 0.8.1 QA evidence')
+    reports=receipt['reports'];need(set(reports)==set(REPORTS),'Missing self/Renaissance/Companion 0.8.2 QA evidence')
     summary={}
     for test in REPORTS:
         item=reports[test]; n=relative(item['path']);p=checked(root/n)
@@ -299,7 +300,7 @@ def assemble(root,payload,qa,nsis,parents,inputs):
         for n in ('Install','Install-Native-Pet','Uninstall-Native-Pet'):shutil.copyfile(src['scripts/'+n+'.ps1'],stage/(n+'.ps1'))
         notices=stage/'notices';notices.mkdir()
         for n in LICENSES:shutil.copyfile(files[n],notices/n)
-        shutil.copyfile(src['THIRD-PARTY-NOTICES.txt'],notices/'THIRD-PARTY-NOTICES.txt');shutil.copyfile(checked(nsis.parent/'COPYING'),notices/'NSIS-COPYING.txt')
+        shutil.copyfile(checked(nsis.parent/'COPYING'),notices/'NSIS-COPYING.txt')
         # Refuse inputs modified during assembly; evidence is checked again before commit.
         need(sh==fingerprints(source_files(root)) and ph==fingerprints(payload_files(root,payload,src)) and proof==evidence(qa,identity),'Inputs changed during assembly')
         sums=sums_for(stage);(stage/SUMS).write_text(''.join(f'{h}  {n}\n' for n,h in sums.items()),encoding='utf-8')

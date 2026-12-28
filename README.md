@@ -9,11 +9,19 @@
 
 MIU 是一只住在桌面上的电子猫。点一下，和它聊聊刚冒出来的想法。你忙的时候，它就在一旁安静地打个盹。
 
-**V0.8.1 · Windows 11 x64**　[下载安装包](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.8.1/MIU-AI-PET-V0.8.1-Setup-x64.exe) · [便携版 ZIP](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.8.1/MIU-AI-PET-V0.8.1-Portable-x64.zip) · [更新说明与 SHA-256](https://github.com/eveing-stack/MIU-AI-PET/releases/tag/windows-v0.8.1)
+**V0.8.2 · Windows 11 x64**　[下载安装包](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.8.2/MIU-AI-PET-V0.8.2-Setup-x64.exe) · [便携版 ZIP](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.8.2/MIU-AI-PET-V0.8.2-Portable-x64.zip) · [更新说明与 SHA-256](https://github.com/eveing-stack/MIU-AI-PET/releases/tag/windows-v0.8.2)
 
-**本次更新**　粘贴截图后可点开大图，发送时图片和文字一起进入对话。到「设置 → 反推指令」分别调整图片和视频的写法，默认直接输出提示词。鼠标经过宠物时保持安静，点击才有声音。
+**本次更新**　现在可以查看、编辑和锁定 MIU 的记忆，或从其他 AI 导入。聊天支持引用、草稿和多图排序。换电脑时，用一个 `.miu` 文件就能带走已保存的资料。[完整更新日志](CHANGELOG.md#zh)
 
 安装版默认随 Windows 登录启动。便携版请完整解压后运行 `MIU-AI-PET.exe`。两个版本均未签名，可在「设置 → 关于」检查更新。
+
+### 「记住：我喜欢简短的回答，最好带一个例子。」
+
+新档案会自动保存以「记住：」开头的消息。打开 **角色 → 记忆**，就能找到刚才那一句。你可以查看来源和保存时间，也可以修改、锁定或删除它。
+
+已经在用其他 AI？点 **从 AI 导入**，复制模板给它，再把回复粘回来。你可以逐条选择要带给 MIU 的记忆。
+
+<img src="assets/memory-zh.png" width="100%" alt="MIU 记忆页，展示五条示例记忆、来源、置顶和锁定状态">
 
 ### 「一起看流星雨吧。」
 

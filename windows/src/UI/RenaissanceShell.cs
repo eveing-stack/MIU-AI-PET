@@ -2,7 +2,7 @@ using System;using System.IO;using System.Linq;using System.Text.Json.Nodes;usin
 namespace Miu {sealed partial class Desk {
  ChoiceTrack railTrack,tabTrack;string tabGroup;bool tabEnglish;
  StackPanel rTabs;Border rTabBand;TextBlock rSideName,rMeta,rStatus,rModel;Dictionary<string,Button> railB=new();TextBox homeDraft;StackPanel recentChatR,recentRunR;string recentSignature="";string lastStatus="";DateTime nextHome;bool compactRail;readonly static string[] sectionsR={"首页","聊天","工作空间","角色","活动","设置"};readonly static string[] navIcons={"E80F","E8F2","E8B7","E77B","E9D9","E713"};static readonly Dictionary<string,string[]> subpages=new(){["工作空间"]=new[]{"Codex","执行日志","电脑操作","屏幕视觉","文件","浏览器","附件分析","创作与提示词","视频分析"},["角色"]=new[]{"人设","人格调节","记忆","动画","声音","表情包","主动互动"},["设置"]=new[]{"设置","模型","反推指令","用量与预算","快捷键","存储","迁移","高级","关于"}};
- static readonly Dictionary<string,string> displayR=new(){["首页"]="首页",["聊天"]="聊天",["工作空间"]="工作空间",["角色"]="角色",["模型"]="模型与连接",["设置"]="外观",["文件"]="本地文件",["人设"]="人设",["动画"]="形态与动画",["声音"]="语音",["迁移"]="备份与迁移",["存储"]="数据与存储",["高级"]="高级",["关于"]="关于"};static string DisplayR(string n)=>displayR.GetValueOrDefault(n,n);static string Major(string n){if(n is "首页" or "聊天" or "活动")return n;foreach(var pair in subpages)if(pair.Value.Contains(n)||pair.Key==n)return pair.Key;return "设置";}
+ static readonly Dictionary<string,string> displayR=new(){["首页"]="首页",["聊天"]="聊天",["工作空间"]="工作空间",["角色"]="角色",["模型"]="模型与连接",["设置"]="外观",["文件"]="本地文件",["人设"]="人设",["动画"]="形态与动画",["声音"]="语音",["迁移"]="备份与换机",["存储"]="数据与存储",["高级"]="高级",["关于"]="关于"};static string DisplayR(string n)=>displayR.GetValueOrDefault(n,n);static string Major(string n){if(n is "首页" or "聊天" or "活动")return n;foreach(var pair in subpages)if(pair.Value.Contains(n)||pair.Key==n)return pair.Key;return "设置";}
  static JsonObject tokensR;void LoadRColours(){Material.Apply(Resources,dark,0);using var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("design-tokens.json");tokensR??=JsonNode.Parse(stream??throw new IOException("缺少设计变量"))!.AsObject();foreach(var it in tokensR["palette"]!.AsObject())Resources[it.Key]=Material.B(it.Value![dark?1:0]!.ToString());foreach(var (k,other) in new[]{("rail","railGlass"),("well","field"),("edge","hair"),("accent","brand"),("rim","separator"),("panel","content"),("button","surface2"),("feed","content"),("overview","surface2"),("hover","surface2"),("tint","select"),("thumb","off")})Resources[k]=Resources[other];Resources["clear"]=Brushes.Transparent;Material.SelectionColors(Resources,dark);}
  void MontageShell(){UseLayoutRounding=true;SnapsToDevicePixels=true;TextOptions.SetTextFormattingMode(this,TextFormattingMode.Display);var scene=glassScene=new Grid();scene.Children.Add(Material.Art(dark));scene.SetResourceReference(Grid.BackgroundProperty,"backdrop");Content=scene;root=new Grid();root.ColumnDefinitions.Add(new(){Width=new GridLength(212)});root.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});scene.Children.Add(root);try{Icon=BitmapFrame.Create(new Uri(Path.Combine(U.App,"assets/icons/miu.ico")));}catch(IOException){}
  var rail=new DockPanel{Margin=new Thickness(13,19,13,14)};var railBg=new Border{Child=rail,CornerRadius=new CornerRadius(19),Margin=new Thickness(10,10,6,10),BorderThickness=new Thickness(1)};railBg.SetResourceReference(Border.BackgroundProperty,"floatingRail");railBg.SetResourceReference(Border.BorderBrushProperty,"glint");root.Children.Add(railBg);
@@ -36,7 +36,32 @@ namespace Miu {sealed partial class Desk {
  var hair=new Border{Width=1,Height=13,IsHitTestVisible=false};hair.SetResourceReference(Border.BackgroundProperty,"hair");
  Grid.SetColumnSpan(hair,2);foot.Children.Add(hair);
  AddUpdateBadge(rail);
- railTrack=new ChoiceTrack(nav);rail.Children.Add(railTrack);RefreshLanguage();
+ railTrack=new ChoiceTrack(nav);
+ var links=new ScrollViewer{Content=railTrack,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,
+     VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Focusable=false};
+ rail.Children.Add(links);
+ void FitRail(){
+     bool small=ActualHeight<530+(updateBadge.IsVisible?42:0);
+     header.Margin=small?new Thickness(0,0,0,3):new Thickness(0,5,0,10);
+     rTabBand.Margin=small?new Thickness(0,0,0,5):new Thickness(0,2,0,10);
+     rail.Margin=small?new Thickness(13,10,13,9):new Thickness(13,19,13,14);
+     brand.Margin=new Thickness(4,2,0,small?7:22);
+     brand.Visibility=ActualHeight<(updateBadge.IsVisible?440:390)?Visibility.Collapsed:Visibility.Visible;
+     search.Height=small?34:38;
+     search.Margin=new Thickness(0,0,0,small?6:12);
+     foot.Margin=new Thickness(0,small?6:12,0,0);
+ }
+ SizeChanged+=(_,_)=>FitRail();
+ updateBadge.IsVisibleChanged+=(_,_)=>FitRail();
+ links.SizeChanged+=(_,_)=>{
+     double step=Math.Clamp(Math.Floor(links.ActualHeight/sectionsR.Length),34,46);
+     double gap=step<40?1:2;
+     foreach(var link in railB.Values){
+         link.MinHeight=32;link.Height=step-2*gap;
+         link.Margin=new Thickness(0,gap,0,gap);
+     }
+ };
+ RefreshLanguage();
  var surface=new Border{Padding=new Thickness(22,17,23,15)};root.SetResourceReference(Panel.BackgroundProperty,"content");Grid.SetColumn(surface,1);root.Children.Add(surface);var main=new DockPanel();surface.Child=main;var headings=new StackPanel();DockPanel.SetDock(headings,Dock.Top);main.Children.Add(headings);var tools=new DockPanel();WindowActions(tools);pill=Ink("",12,"muted");DockPanel.SetDock(pill,Dock.Right);tools.Children.Add(pill);sub=Ink("",12,"muted");header=Ink("",26,"ink",true);header.Margin=new Thickness(0,5,0,10);tools.Children.Add(header);headings.Children.Add(tools);desc=Ink("",13,"muted");headings.Children.Add(desc);rTabs=new StackPanel{Orientation=Orientation.Horizontal};tabTrack=new ChoiceTrack(rTabs);rTabBand=new Border{Child=new ScrollViewer{Content=tabTrack,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled},Margin=new Thickness(0,2,0,10),BorderThickness=new Thickness(0,0,0,1)};rTabBand.SetResourceReference(Border.BorderBrushProperty,"separator");headings.Children.Add(rTabBand);footer=Ink("",12,"muted");footer.Margin=new Thickness(0,5,0,0);footer.TextTrimming=TextTrimming.CharacterEllipsis;footer.TextWrapping=TextWrapping.NoWrap;DockPanel.SetDock(footer,Dock.Bottom);main.Children.Add(footer);scroll=new ScrollViewer{VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,Focusable=false};main.Children.Add(scroll);SizeChanged+=(o,k)=>{var w=ActualWidth;if(page=="首页"&&homeDraft!=null)homeDraft.MaxLines=HomeLines();root.ColumnDefinitions[0].Width=new GridLength(w<1120?190:220);surface.Padding=w<1100?new Thickness(15,14,17,13):new Thickness(22,17,23,15);};PreviewKeyDown+=(o,k)=>{if(welcome==null&&k.Key==Key.K&&Keyboard.Modifiers==ModifierKeys.Control){k.Handled=true;PaletteR();}};SourceInitialized+=(o,k)=>{SetCaptionR();HwndSource.FromHwnd(new WindowInteropHelper(this).Handle)?.AddHook(ThemeMessage);};}
  [DllImport("dwmapi.dll")]static extern int DwmExtendFrameIntoClientArea(IntPtr h,int[] margins);
  void SetCaptionR(){if(SystemParameters.HighContrast){Resources["ink"]=SystemColors.WindowTextBrush;Resources["content"]=SystemColors.WindowBrush;Resources["backdrop"]=SystemColors.WindowBrush;Resources["muted"]=SystemColors.WindowTextBrush;Resources["focus"]=SystemColors.HighlightBrush;}var h=new WindowInteropHelper(this).Handle;if(h==IntPtr.Zero)return;int d=dark?1:0,t=2,round=2;DwmSetWindowAttribute(h,20,ref d,4);DwmSetWindowAttribute(h,33,ref round,4);if(DwmSetWindowAttribute(h,38,ref t,4)==0&&!SystemParameters.HighContrast&&RenderCapability.Tier>0){
@@ -60,7 +85,7 @@ namespace Miu {sealed partial class Desk {
  void RefreshLanguage(){
     WindowLabels();RefreshBadge();
     if(e.Pet!=null)e.Pet.Title=Words.T("MIU AI PET · 悬浮伙伴");
-    UpdatePresence();footer?.SetCurrentValue(TextBlock.TextProperty,Words.T(e.Activity));searchCaption.Text=Words.T("查找功能");
+    UpdatePresence();footer?.SetCurrentValue(TextBlock.TextProperty,PageStatus());searchCaption.Text=Words.T("查找功能");
     findAction.ToolTip=Words.T("查找功能")+"  (Ctrl+K)";AutomationProperties.SetName(findAction,Words.T("查找功能"));
     stopAction.Content=Words.T("紧急停止");exitAction.Content=Words.T("退出");
     foreach(var (key,button) in railB){
@@ -82,6 +107,7 @@ namespace Miu {sealed partial class Desk {
         foreach(var child in subn){
             var tab=Btn(DisplayR(child),()=>Select(child));
             tab.Style=(Style)FindResource("sectionTab");
+            if(Words.English&&major=="设置")tab.Padding=new Thickness(7,0,7,2);
             tab.ClearValue(MarginProperty);
             AutomationProperties.SetName(tab,Words.T(DisplayR(child)));
             rTabs.Children.Add(tab);
@@ -96,7 +122,11 @@ namespace Miu {sealed partial class Desk {
     tabTrack.Select(null);rTabBand.Visibility=Visibility.Collapsed;tabGroup=null;
  }
  homeState=null;homeUsage=null;recentChatR=null;recentRunR=null;rModel=null;capStatus=null;modelCards=null;modelGrid=null;}
- void FreshR(string n){if(!ready)return;dismissOverlay?.Invoke();if(n=="工作空间")n="Codex";if(n=="角色")n="人设";if(!sectionsR.Contains(n)&&!subpages.Values.Any(a=>a.Contains(n)))return;
+ void FreshR(string n){if(!ready||TransferActive082)return;
+ if(n=="工作空间")n="Codex";if(n=="角色")n="人设";if(!sectionsR.Contains(n)&&!subpages.Values.Any(a=>a.Contains(n)))return;
+ if(canLeaveMemory082?.Invoke()==false)return;
+ canLeaveMemory082=null;dismissOverlay?.Invoke();
+ if(page!=n){CloseNotice082();showStatus=false;footer.Text="";}
  // Carry the home invitation into chat. Repainting a page must not choose a new one.
  if(page!=n&&(n=="首页"||n=="聊天"&&page!="首页"))NextHint();
  page=n;welcomePortrait=null;transcript=input=stream=activity=null;dynamicStatus=null;scroll.VerticalScrollBarVisibility=n=="聊天"?ScrollBarVisibility.Disabled:ScrollBarVisibility.Auto;scroll.HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled;canvas=new StackPanel{Margin=new Thickness(1,6,8,6)};body=canvas;scroll.Content=canvas;scroll.ScrollToHome();HeaderR(n);switch(Major(n)){case "首页":HomeR();break;case "聊天":ChatV4();break;case "工作空间":if(n=="执行日志")Logs327();else if(n=="附件分析")AttachmentInspector326();else if(n=="创作与提示词")Creative326();else if(n=="视频分析")VideoPage326();else WorkspaceR(n);break;case "角色":RoleR(n);break;case "活动":ActivityR();break;default:SettingsR(n);break;}Enter((UIElement)scroll.Content);}
@@ -196,6 +226,9 @@ namespace Miu {sealed partial class Desk {
     AutomationProperties.SetName(link,title.Text);return link;
  }
  void HomeTickR(){if(homeState==null||recentChatR==null||DateTime.UtcNow<nextHome)return;nextHome=DateTime.UtcNow.AddSeconds(4);homeState.Text=Words.T(e.Pet?.State switch{"Working"=>"MIU 正在工作","Sleep"=>"MIU 正在休息","Thinking"=>"MIU 正在思考",_=>"MIU 在桌面上"});rModel.Text=string.IsNullOrWhiteSpace(s.Get("chat"))?Words.T("选择模型"):s.Get("chat")+"  ·  "+Words.T(s.Get("provider"));rModel.ToolTip=rModel.Text;var hist=e.Books.History("").Take(4).ToArray();var tasks=e.Monitor.Catalog.Where(x=>!x.Archived).Take(4).ToArray();var sig=string.Join(";",hist.Select(x=>x[0]+x[1]+x[2]+x[3]))+string.Join(";",tasks.Select(x=>x.Id+x.StateText));if(sig==recentSignature)return;recentSignature=sig;recentChatR.Children.Clear();recentRunR.Children.Clear();if(hist.Length==0){recentChatR.Children.Add(Ink("还没有保存的对话",14,"secondary"));recentChatR.Children.Add(LinkR("新建对话",()=>Select("聊天")));}foreach(var h in hist){var b=RecentLink(string.IsNullOrWhiteSpace(h[1])?Words.T("未命名会话"):h[1],()=>{e.Books.Session=h[0];Select("聊天");},"brand");b.ToolTip=new TextBlock{Text=h[1],TextWrapping=TextWrapping.Wrap,MaxWidth=420};recentChatR.Children.Add(b);}if(tasks.Length==0){recentRunR.Children.Add(Ink("尚未发现 Codex 工作记录",14,"secondary"));recentRunR.Children.Add(LinkR("选择日志目录",()=>Select("Codex")));}foreach(var t in tasks){var b=RecentLink(t.Name,()=>{e.Monitor.Follow=false;e.Monitor.Select(t.Id);Select("Codex");},"ink");b.ToolTip=new TextBlock{Text=t.Name+" · "+t.StateText,TextWrapping=TextWrapping.Wrap,MaxWidth=420};var line=new DockPanel();var state=Ink(t.StateText,12,"muted");state.Margin=new Thickness(9,0,0,0);DockPanel.SetDock(state,Dock.Right);line.Children.Add(state);line.Children.Add(b);recentRunR.Children.Add(line);}}
- void RefreshR(){if(!IsVisible)return;footer.Text=string.IsNullOrWhiteSpace(e.Activity)?"":Words.T(Data.Short(e.Activity,110));UpdatePresence();if(page=="首页"){HomeTickR();}if(page=="活动")RefreshActivityR();if(dynamicStatus!=null){var f=e.Monitor.Latest;dynamicStatus.Text=page=="动画"?$"{e.Pet.State} · 窗口 {e.Pet.FPS:0.0} /s · 原帧 {e.Pet.PoseFPS:0.0} /s\n"+e.Health.Snapshot:e.PC.Status;}}
+ bool showStatus=true;
+ string PageStatus()=>showStatus?Words.Activity(Data.Short(e.Activity,110)):"";
+ public void NewStatus(){showStatus=true;RefreshR();}
+ void RefreshR(){if(!IsVisible)return;footer.Text=PageStatus();UpdatePresence();if(page=="首页"){HomeTickR();}if(page=="活动")RefreshActivityR();if(dynamicStatus!=null){var f=e.Monitor.Latest;dynamicStatus.Text=page=="动画"?$"{e.Pet.State} · 窗口 {e.Pet.FPS:0.0} /s · 原帧 {e.Pet.PoseFPS:0.0} /s\n"+e.Health.Snapshot:e.PC.Status;}}
 }}
 

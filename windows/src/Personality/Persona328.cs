@@ -63,7 +63,7 @@ static partial class Persona328
     {
         acknowledgement="";if(Regex.IsMatch(user.Trim(),@"^(?:请)?(?:不要|别)(?:再)?叫我(?:这个称呼|这个名字|这个昵称|.{1,32})[。！!.]?$")){s.P["user"]="";s.P["moodNoNickname"]=true;s.Save();acknowledgement="好，我不再用这个称呼。";return true;}var n=NickFrom(user);if(n==null)return false;
         using var lease=s.HoldStorage();var old=s.P["user"]?.DeepClone();s.P["user"]=n;s.P["moodNoNickname"]=false;
-        try{s.Save();books.Remember("以后叫我"+n);}catch{s.P["user"]=old;throw;}
+        try{s.Save();books.SaveMemory("以后叫我"+n,source:"nickname");}catch{s.P["user"]=old;throw;}
         acknowledgement=$"好，以后就叫你{n}。";return true;
     }
 

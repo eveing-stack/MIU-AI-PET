@@ -29,6 +29,14 @@ internal static class WorkView {
         button.Content=line;button.SetResourceReference(FrameworkElement.StyleProperty,style);
         AutomationProperties.SetName(button,name);if(click!=null)button.Click+=(_,_)=>click();return button;
     }
+    internal static void IconOnly(Button button,bool only){
+        var content=((StackPanel)button.Content).Children;
+        if(content.Count<2)return;
+        content[1].Visibility=only?Visibility.Collapsed:Visibility.Visible;
+        ((FrameworkElement)content[0]).Margin=new Thickness(0,0,only?0:7,0);
+        button.Padding=only?new Thickness(0):new Thickness(11,4,11,4);
+        button.Width=only?36:double.NaN;
+    }
     internal static TextBox Input(string name,string placeholder="",string value=""){
         var box=new TextBox{Tag=placeholder,Text=value,MinHeight=36,Padding=new Thickness(6,1,6,1),VerticalContentAlignment=VerticalAlignment.Center};
         AutomationProperties.SetName(box,name);return box;

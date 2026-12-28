@@ -48,8 +48,10 @@ public static class Media326
         }
         var stdout=Output();var stderr=Read(p.StandardError.BaseStream,196608);
         try{await Task.WhenAll(stdout,stderr,p.WaitForExitAsync()).ConfigureAwait(false);timer.Token.ThrowIfCancellationRequested();}
-        catch(Exception)when(timer.IsCancellationRequested){ct.ThrowIfCancellationRequested();throw new TimeoutException("本地媒体处理超时。");}
-        if(p.ExitCode!=0){var err=(await stderr.ConfigureAwait(false)).Trim();throw new IOException("媒体组件无法处理文件："+err.Substring(Math.Max(0,err.Length-420)));}
+        catch(Exception)when(timer.IsCancellationRequested){ct.ThrowIfCancellationRequested();throw new TimeoutException(WorkView.L("本地媒体处理超时。","Local media processing timed out."));}
+        if(p.ExitCode!=0)throw new IOException(WorkView.L(
+            "无法处理此媒体。文件可能已损坏或格式不受支持，请检查文件或换一种格式。",
+            "This media file may be damaged or unsupported. Check the file or try another format."));
         return(await stdout.ConfigureAwait(false),await stderr.ConfigureAwait(false));
     }
     public static async Task<MediaInfo326> ProbeAsync(string path,CancellationToken ct=default){path=Local(path);if(!HasBundledTools)return await Task.Run(()=>MediaFoundation326.Probe(path,ct),ct).ConfigureAwait(false);
