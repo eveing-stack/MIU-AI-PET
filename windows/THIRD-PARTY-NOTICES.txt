@@ -1,0 +1,35 @@
+MIU AI PET V0.8.1 · Windows x64
+Copyright © 2026 EVEING
+
+The MIU code is available under the noncommercial terms in LICENSE.
+MIU character artwork, branding, sounds and other media are reserved.
+The following third-party items retain their own licenses. The MIU license
+does not restrict their use under those licenses.
+
+.NET 10 Windows Desktop/Core
+Microsoft and contributors. See LICENSE.txt and ThirdPartyNotices.txt
+in the official portable package for the MIT license and further notices.
+
+Microsoft Edge WebView2 SDK 1.0.4370.26
+Microsoft SDK terms. See WebView2-LICENSE.txt in the portable package.
+The Evergreen runtime is a separately installed Microsoft component.
+
+PdfPig 0.1.16
+Apache License 2.0. See scripts/PdfPig-LICENSE.txt and the copy in the
+portable package.
+
+FFmpeg and FFprobe 8.1.3
+Separate tools with replaceable LGPL-2.1-or-later libraries. See
+assets/ffmpeg326/NOTICE.txt and assets/ffmpeg326/source/ for build
+instructions and notices. The upstream source archive and detached
+signature accompany the tools under assets/ffmpeg326/source/ in the
+official portable package. These binaries are excluded from this tree.
+
+NSIS 3.11
+Installer build tool. See installer/NSIS-COPYING.txt.
+System fonts and Fluent glyphs are referenced through Windows.
+
+Welcome film
+The fixed title artwork “MAKE A WISH” uses Impasse by Beatriz Gonçalves
+(https://beatrizgoncalves.gumroad.com/l/impassefont). This source tree
+includes neither the font nor the finished title outlines.

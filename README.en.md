@@ -4,7 +4,7 @@
 </picture>
 
 <p align="center">
-  <a href="README.md">简体中文</a> · <strong>English</strong> · <a href="https://github.com/eveing-stack/MIU-AI-PET/releases">Releases</a> · <a href="https://github.com/eveing-stack/MIU-AI-PET/issues">Feedback</a>
+  <a href="README.md">简体中文</a> · <strong>English</strong> · <a href="https://github.com/eveing-stack/MIU-AI-PET/releases">Releases</a> · <a href="https://github.com/eveing-stack/MIU-AI-PET/issues">Feedback</a> · <a href="windows/README.md">Source &amp; build</a>
 </p>
 
 MIU is a little digital cat that lives on your desktop. Click to talk through an idea. When you get back to work, MIU settles in for a nap.
@@ -36,13 +36,21 @@ Video thumbnails and audio waveforms share one timeline. Drag to select a range,
 
 <img src="assets/studio-en.webp" width="100%" alt="Media Studio showing the meteor shower, synced timeline and extracted frames">
 
+### Windows source
+
+[Browse the code](windows/src) · [Build and verify locally](windows/README.md) · [Noncommercial source license](LICENSE)
+
+**Source available for noncommercial use only.** You may study, use, modify and share the code. When sharing an original or modified version, retain EVEING attribution, include the full license, supply the complete corresponding source for that version and keep the same noncommercial terms.
+
+Rights to the MIU character, branding, artwork and audiovisual assets are reserved. [Third-party components](windows/THIRD-PARTY-NOTICES.txt) retain their own licenses.
+
 ### Releases and feedback
 
 MIU is available for **Windows 11 x64**. macOS (Apple Silicon) and Android versions are planned. Choose **Watch → Custom → Releases** to get release notifications.
 
 With an online model, your chosen provider may receive your messages and selected files. When [reporting an issue](https://github.com/eveing-stack/MIU-AI-PET/issues/new), include your operating system, app version and steps to reproduce. Hide API keys, private conversations and local paths before sharing screenshots.
 
-Screenshots show the Windows development build with sample chats. The source code is still private.
+Screenshots show the Windows development build with sample chats.
 
 <img src="assets/cast.webp" width="100%" alt="Six MIU expressions, from a wink to a nap">
 

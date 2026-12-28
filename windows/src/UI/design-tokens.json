@@ -1,0 +1,152 @@
+{
+  "version": "0.8.1",
+  "theme": "MIU AI PET",
+  "spacing": [
+    4,
+    8,
+    12,
+    16,
+    20,
+    24,
+    32,
+    40,
+    48
+  ],
+  "radius": {
+    "control": 8,
+    "content": 10,
+    "floating": 16
+  },
+  "font": {
+    "family": "Segoe UI Variable Text, Microsoft YaHei UI, Segoe UI",
+    "title": 28,
+    "section": 18,
+    "body": 14,
+    "meta": 12,
+    "mono": "Cascadia Mono, Consolas"
+  },
+  "motion": {
+    "pageMs": 190,
+    "hoverMs": 110,
+    "popupMs": 180
+  },
+  "sidebar": 212,
+  "palette": {
+    "backdrop": [
+      "#E3ECFC",
+      "#101625"
+    ],
+    "ink": [
+      "#182135",
+      "#EEF3FF"
+    ],
+    "muted": [
+      "#53647E",
+      "#ACBBD4"
+    ],
+    "secondary": [
+      "#384968",
+      "#CBD6ED"
+    ],
+    "glassCard": [
+      "#F5FFFFFF",
+      "#F5222B3D"
+    ],
+    "surface2": [
+      "#EDF2FB",
+      "#242F44"
+    ],
+    "field": [
+      "#FFFFFFFF",
+      "#FF262E40"
+    ],
+    "hair": [
+      "#D2DBE9",
+      "#3E4A60"
+    ],
+    "navEdge": [
+      "#CFDEEC",
+      "#344754"
+    ],
+    "brand": [
+      "#205DD7",
+      "#91BCFF"
+    ],
+    "focus": [
+      "#1687EE",
+      "#85C1FF"
+    ],
+    "onBrand": [
+      "#FFFFFF",
+      "#102335"
+    ],
+    "success": [
+      "#247248",
+      "#81C9A0"
+    ],
+    "warn": [
+      "#8A5C13",
+      "#E1B469"
+    ],
+    "danger": [
+      "#AB3E45",
+      "#F29A9E"
+    ],
+    "dangerTint": [
+      "#F8F0F0",
+      "#38282B"
+    ],
+    "dangerRim": [
+      "#E9CED1",
+      "#65414A"
+    ],
+    "menu": [
+      "#F7FAFF",
+      "#232D41"
+    ],
+    "off": [
+      "#8694A1",
+      "#5C6977"
+    ],
+    "tapWash": [
+      "#175078C9",
+      "#1BC6E0FF"
+    ],
+    "choiceHover": [
+      "#87FFFFFF",
+      "#17D9EDFF"
+    ],
+    "select": [
+      "#D4E5FF",
+      "#304974"
+    ],
+    "railGlass": [
+      "#89FFFFFF",
+      "#88202A40"
+    ],
+    "hero": [
+      "#DDEAFF",
+      "#273650"
+    ],
+    "separator": [
+      "#DFE6F2",
+      "#30394D"
+    ],
+    "content": [
+      "#CEFAFCFF",
+      "#D2171D2B"
+    ],
+    "quiet": [
+      "#6D7784",
+      "#9CA8B7"
+    ],
+    "bubble": [
+      "#F7F7FAFF",
+      "#F8192232"
+    ],
+    "glint": [
+      "#DFFFFFFF",
+      "#55687996"
+    ]
+  }
+}

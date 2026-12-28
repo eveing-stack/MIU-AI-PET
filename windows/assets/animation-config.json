@@ -1,0 +1,270 @@
+{
+  "project": "MIU AI PET V0.8.1",
+  "engine": "MIU Direct3D 11",
+  "id": "miu-ai-pet",
+  "native": {
+    "cell": [
+      192,
+      208
+    ],
+    "grid": [
+      8,
+      9
+    ],
+    "canvas": [
+      1536,
+      1872
+    ],
+    "durationsMs": {
+      "idle": [
+        280,
+        110,
+        110,
+        140,
+        140,
+        320
+      ],
+      "running-right": [
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        220
+      ],
+      "running-left": [
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        220
+      ],
+      "waving": [
+        140,
+        140,
+        140,
+        280
+      ],
+      "jumping": [
+        140,
+        140,
+        140,
+        140,
+        280
+      ],
+      "failed": [
+        140,
+        140,
+        140,
+        140,
+        140,
+        140,
+        140,
+        240
+      ],
+      "waiting": [
+        150,
+        150,
+        150,
+        150,
+        150,
+        260
+      ],
+      "running": [
+        120,
+        120,
+        120,
+        120,
+        120,
+        220
+      ],
+      "review": [
+        150,
+        150,
+        150,
+        150,
+        150,
+        280
+      ]
+    },
+    "version": null
+  },
+  "hd": {
+    "size": [
+      768,
+      832
+    ],
+    "fps": 60,
+    "colorSpace": "sRGB",
+    "alpha": "straight RGBA",
+    "totalFrames": 2730,
+    "oneShotRecovery": "These are looping sticker and compatibility clips. Desktop motion is state-driven.",
+    "states": [
+      {
+        "id": "idle",
+        "name": "Idle",
+        "label": "自然待机",
+        "seconds": 4,
+        "frames": 240,
+        "loop": true,
+        "motion": "A quiet vertical hover and bilateral blink",
+        "sequence": "hd-frames.zip/idle/"
+      },
+      {
+        "id": "deep-idle",
+        "name": "Deep Idle",
+        "label": "深度待机",
+        "seconds": 6,
+        "frames": 360,
+        "loop": true,
+        "motion": "Shallow hover with a softened gaze",
+        "sequence": "hd-frames.zip/deep-idle/"
+      },
+      {
+        "id": "thinking",
+        "name": "Thinking",
+        "label": "深度思考",
+        "seconds": 3,
+        "frames": 180,
+        "loop": true,
+        "motion": "Slow lateral gaze, narrow eyes, small tilt",
+        "sequence": "hd-frames.zip/thinking/"
+      },
+      {
+        "id": "working",
+        "name": "Working",
+        "label": "正在工作",
+        "seconds": 2,
+        "frames": 120,
+        "loop": true,
+        "motion": "Focused gaze, measured head pulse",
+        "sequence": "hd-frames.zip/working/"
+      },
+      {
+        "id": "coding",
+        "name": "Coding",
+        "label": "编写代码",
+        "seconds": 3,
+        "frames": 180,
+        "loop": true,
+        "motion": "Horizontal scan and tiny nod",
+        "sequence": "hd-frames.zip/coding/"
+      },
+      {
+        "id": "happy",
+        "name": "Happy",
+        "label": "开心",
+        "seconds": 2,
+        "frames": 120,
+        "loop": false,
+        "motion": "Smile arc and single bounce",
+        "sequence": "hd-frames.zip/happy/"
+      },
+      {
+        "id": "excited",
+        "name": "Excited",
+        "label": "兴奋",
+        "seconds": 2,
+        "frames": 120,
+        "loop": false,
+        "motion": "Star OLEDs, two light pulses",
+        "sequence": "hd-frames.zip/excited/"
+      },
+      {
+        "id": "success",
+        "name": "Success",
+        "label": "任务完成",
+        "seconds": 2.5,
+        "frames": 150,
+        "loop": false,
+        "motion": "Focus to smile, anticipation, jump and settle",
+        "sequence": "hd-frames.zip/success/"
+      },
+      {
+        "id": "sleep",
+        "name": "Sleep",
+        "label": "睡眠",
+        "seconds": 6,
+        "frames": 360,
+        "loop": true,
+        "motion": "Ease closed, lower the hover and attenuate rim",
+        "sequence": "hd-frames.zip/sleep/"
+      },
+      {
+        "id": "wake-up",
+        "name": "Wake Up",
+        "label": "苏醒",
+        "seconds": 2,
+        "frames": 120,
+        "loop": false,
+        "motion": "Sleep to open gaze, brighten and rise",
+        "sequence": "hd-frames.zip/wake-up/"
+      },
+      {
+        "id": "angry",
+        "name": "Angry",
+        "label": "生气",
+        "seconds": 2,
+        "frames": 120,
+        "loop": false,
+        "motion": "Inward slanted eyes, restrained shake",
+        "sequence": "hd-frames.zip/angry/"
+      },
+      {
+        "id": "failed",
+        "name": "Failed",
+        "label": "任务失败",
+        "seconds": 3,
+        "frames": 180,
+        "loop": false,
+        "motion": "Downcast eyes and dip followed by recovery",
+        "sequence": "hd-frames.zip/failed/"
+      },
+      {
+        "id": "surprised",
+        "name": "Surprised",
+        "label": "惊讶",
+        "seconds": 1.5,
+        "frames": 90,
+        "loop": false,
+        "motion": "Round OLEDs, short recoil with overshoot",
+        "sequence": "hd-frames.zip/surprised/"
+      },
+      {
+        "id": "waiting",
+        "name": "Waiting",
+        "label": "等待用户",
+        "seconds": 3,
+        "frames": 180,
+        "loop": true,
+        "motion": "Look left then right, blink and return",
+        "sequence": "hd-frames.zip/waiting/"
+      },
+      {
+        "id": "wink",
+        "name": "Wink",
+        "label": "俏皮眨眼",
+        "seconds": 1.5,
+        "frames": 90,
+        "loop": false,
+        "motion": "One eye closes, restrained tilt and return",
+        "sequence": "hd-frames.zip/wink/"
+      },
+      {
+        "id": "greeting",
+        "name": "Greeting",
+        "label": "打招呼",
+        "seconds": 2,
+        "frames": 120,
+        "loop": false,
+        "motion": "Small forward nod, warm arcs and buoyant settle",
+        "sequence": "hd-frames.zip/greeting/"
+      }
+    ]
+  }
+}

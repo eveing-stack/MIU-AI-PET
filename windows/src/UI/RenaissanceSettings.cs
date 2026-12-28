@@ -1,0 +1,42 @@
+using System;using System.IO;using System.Linq;using System.Windows;using System.Windows.Controls;using System.Windows.Media;using System.Collections.Generic;using Microsoft.Win32;
+
+namespace Miu {sealed partial class Desk {
+
+ void PetSoundOption()=>Check("petSounds","宠物点击音效",()=>{
+    if(!s.Bool("petSounds"))e.Pet.Sounds.Stop();
+ });
+ void SettingsR(string n){bool grouped=n is "设置" or "模型" or "快捷键" or "高级" or "关于";settingsRows=grouped;try{if(n=="模型"){ModelsPage();return;}if(n=="反推指令"){InstructionPage();return;}if(n=="用量与预算"){UsagePage();return;}if(n=="迁移"){body=SegmentR(canvas,"迁移资料","可先创建只含设置、记忆与聊天的快速备份。");Backup();return;}if(n=="设置"){Appearance();RuleR(canvas);body=SegmentR(canvas,"桌面与窗口");Check("top","宠物保持置顶",()=>e.Pet.Topmost=s.Bool("top"));Check("snap","拖动时吸附屏幕边缘");PetSoundOption();Check("game","全屏应用运行时隐藏宠物");Buttons(("切换鼠标穿透",()=>{e.Pet.Through(!e.Pet.Pass);Note(e.Pet.Pass?"已启用穿透；可从托盘恢复":"已恢复鼠标交互");}),("锁定或解锁位置",()=>{e.Pet.Fixed=!e.Pet.Fixed;Note(e.Pet.Fixed?"位置已锁定":"位置已解锁");}));RuleR(canvas);body=SegmentR(canvas,"其他偏好");var links=new WrapPanel();body.Children.Add(links);foreach(var (t,id) in new[]{("声音与试听","声音"),("动画与性能","动画"),("通知与主动互动","主动互动")})links.Children.Add(LinkR(t,()=>Select(id)));return;}if(n=="快捷键"){Shortcuts326();return;}if(n=="存储"){Storage326();return;}if(n=="高级"){body=SegmentR(canvas,"启动行为");StartupSwitch();RuleR(canvas);
+    body=SegmentR(canvas,WorkView.L("本机操作范围","Local actions"),WorkView.L("可限制 MIU 能执行的操作。文件和窗口仍以你选择的目标为准。","Limit what MIU can do. File and window actions still use the selected target."));
+    string[] ids={"只读","普通操作","电脑控制","高级 Agent"};
+    var limits=new System.Windows.Controls.ComboBox{ItemsSource=Words.English?new[]{"Read only","Read and open","Control selected apps and files","Include independent development tasks"}:new[]{"仅查看","查看和打开","操作所选应用与文件","包括启动独立开发任务"},SelectedIndex=System.Array.IndexOf(ids,s.Get("grantLevel")),MinHeight=36};
+    System.Windows.Automation.AutomationProperties.SetName(limits,WorkView.L("本机操作范围","Local actions"));
+    limits.SelectionChanged+=(_,_)=>{if(limits.SelectedIndex>=0){s.S["grantLevel"]=ids[limits.SelectedIndex];s.Save();}};
+    body.Children.Add(limits);
+    RuleR(canvas);body=SegmentR(canvas,"数据与恢复");Buttons(("查看配置位置",()=>ShowText("本机配置目录",s.Config)),("备份与迁移",()=>Select("迁移")),("重置宠物位置…",()=>e.Dispatch("reset")));return;}AboutPage();}finally{settingsRows=false;}}
+
+ // Read the Windows entry on display and after every click. No shadow preference is used.
+ void StartupSwitch(){
+  var toggle=new CheckBox{Content=Words.T("登录 Windows 时启动 MIU"),Margin=new Thickness(0,4,0,5)};
+  System.Windows.Automation.AutomationProperties.SetName(toggle,toggle.Content.ToString());
+  body.Children.Add(toggle);
+  var info=Ink("",12,"muted");body.Children.Add(info);
+  var fix=LinkR("打开 Windows 启动应用",()=>System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:startupapps"){UseShellExecute=true}));
+  body.Children.Add(fix);
+  void Refresh(){
+   try{
+    bool blocked=LoginStart.Blocked(),registered=LoginStart.Enabled();
+    toggle.IsChecked=registered;
+    info.Text=Words.T(blocked?"Windows 已禁用此启动项，请在系统设置中启用。":registered?"已注册，登录后自动显示桌面宠物。":"登录后不会自动启动。");
+    fix.Visibility=blocked?Visibility.Visible:Visibility.Collapsed;
+   }catch(Exception x){toggle.IsEnabled=false;info.Text=x.Message;}
+  }
+  void Activated(object o,EventArgs a)=>Refresh();
+  toggle.Loaded+=(o,a)=>{Refresh();this.Activated+=Activated;};
+  toggle.Unloaded+=(o,a)=>this.Activated-=Activated;
+  toggle.Click+=(o,a)=>{try{LoginStart.Set(toggle.IsChecked==true);}catch(Exception x){Note(x.Message);}finally{Refresh();}};
+  Refresh();
+ }
+ bool settingsRows;void StaticSettingR(string name,string val){var t=Ink(val,13,"secondary");SettingRowR(name,t);}void SettingRowR(string title,FrameworkElement c){var row=new Grid{Margin=new Thickness(0,3,0,5),HorizontalAlignment=HorizontalAlignment.Stretch};row.ColumnDefinitions.Add(new(){Width=new GridLength(192)});row.ColumnDefinitions.Add(new(){Width=new GridLength(1.65,GridUnitType.Star)});var lab=Ink(title,13);lab.Margin=new Thickness(0,2,15,2);row.Children.Add(lab);c.Width=double.NaN;c.MaxWidth=410;c.HorizontalAlignment=HorizontalAlignment.Stretch;var fieldHost=new Grid{MaxWidth=410,HorizontalAlignment=HorizontalAlignment.Left,Width=double.NaN};fieldHost.Children.Add(c);row.SizeChanged+=(o,k)=>fieldHost.Width=Math.Max(80,Math.Min(410,row.ActualWidth-198));Grid.SetColumn(fieldHost,1);row.Children.Add(fieldHost);body.Children.Add(row);}
+
+}}
+

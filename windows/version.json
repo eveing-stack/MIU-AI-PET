@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "arch": "win-x64",
+  "engine": "MIU Companion Engine",
+  "english": "MIU AI PET",
+  "version": "0.8.1",
+  "name": "MIU AI PET",
+  "edition": "Living Companion",
+  "displayVersion": "V0.8.1"
+}

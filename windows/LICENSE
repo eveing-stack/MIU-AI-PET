@@ -1,0 +1,55 @@
+MIU 非商业源码许可 1.0
+MIU Noncommercial Source License 1.0
+
+Copyright © 2026 EVEING
+联系 / Contact    0399199@gmail.com
+
+简体中文
+
+1. 范围
+本许可适用于本仓库中 EVEING 有权授权的 MIU AI PET 程序源代码、构建脚本、测试及配套技术文档，以下统称“代码”。本许可也适用于根据本许可分享的代码修改版。
+
+2. 允许的用途
+在遵守本许可的前提下，你可以免费、非独占地为非商业目的使用、学习、复制、编译、测试、修改代码，并以源码或编译形式分享原版或修改版。仅供自己使用且不分享时，无须公开修改。
+
+3. 禁止商用
+本许可不允许直接或间接以获取商业利益或报酬为目的使用代码、修改版或其编译产物。禁止的用途包括销售、收费分发、付费代开发、用于商业运营、集成进商业产品或服务，以及通过托管服务、广告或订阅获利。免费提供本身不代表非商业用途。本许可不授予任何商业使用权。
+
+4. 分享条件
+向他人提供代码或其编译产物时，无论是否修改，都必须同时满足以下条件。
+  (a) 保留 EVEING 署名、原有版权和许可声明，随附本许可全文。
+  (b) 同时提供所分享版本完整、可编辑的对应源码，包括全部修改和构建该版本所需的脚本及说明。可以随附源码，也可以提供接收者能免费直接取得该版本源码的有效链接。分享期间须保持链接有效。修改版不能只链接未修改的上游源码。
+  (c) 对所分享的代码和修改版沿用本许可的全部条款，包括禁止商用和上述源码提供义务。不得另加限制或改用允许商用的许可来规避这些条件。
+
+5. 权利保留及第三方组件
+MIU 名称、品牌、商标、角色形象、美术、标志、截图、字形美术、音乐、音效、动画成片及其他视听素材不属于本许可的授权范围。官方软件包内的配套素材可随该软件包在本机用于非商业构建、测试和运行。此说明不授予提取后另作他用、随修改版再分发素材或以官方名义发布的权利。分享修改版时，请另行取得所需素材授权或替换相关素材。
+第三方代码、组件及素材遵守各自许可。本许可不限制第三方许可或适用法律独立赋予你的权利。未明确授予的权利由各权利人保留。
+
+6. 免责声明
+在适用法律允许的范围内，代码按现状提供，不作任何明示或默示保证。权利人不对因使用代码造成的损失承担责任。
+中英文如有歧义，以中文为准。
+
+English
+
+1. Scope
+This license covers the MIU AI PET program source code, build scripts, tests and accompanying technical documentation in this repository that EVEING has the right to license (the “Code”). It also applies to modified versions of the Code shared under this license.
+
+2. Permissions
+Subject to these terms, you have a royalty-free, non-exclusive right to use, study, copy, compile, test and modify the Code for noncommercial purposes and to share original or modified versions in source or compiled form for those purposes. You need not publish changes you keep private.
+
+3. No commercial use
+You may not use the Code, modifications or resulting binaries for the direct or indirect purpose of commercial advantage or compensation. Prohibited uses include sales, paid distribution, paid development for others, commercial operations, integration into commercial products or services, and monetization through hosted services, advertising or subscriptions. Offering something free of charge does not by itself make a use noncommercial. This license grants no commercial rights.
+
+4. Conditions for sharing
+Whenever you provide the Code or resulting binaries to others, with or without modifications, you must comply with all of the following conditions.
+  (a) Retain the EVEING attribution, existing copyright and license notices, and include this license in full.
+  (b) At the same time provide the complete corresponding source in editable form for the version shared, including all modifications and the scripts and instructions needed to build it. Supply the source alongside the distribution or give recipients a working, direct link to obtain that exact source free of charge. Keep the link available while sharing. A link to unmodified upstream source alone does not suffice for modified versions.
+  (c) Share the Code and modifications under all terms of this same license, including the noncommercial and corresponding-source conditions. You may not add restrictions or relicense for commercial use to circumvent these conditions.
+
+5. Reserved rights and third parties
+The MIU name, branding, trademarks, character designs, artwork, logos, screenshots, title lettering, music, sounds, finished animations and other audiovisual assets are excluded from the Code license. Assets in the official software package may be used with that package for local noncommercial builds, testing and operation. This clarification does not permit reuse of extracted assets elsewhere, redistribution of assets with modified versions, or presenting a release as official. Obtain separate permission or substitute appropriately licensed assets before sharing modified builds.
+Third-party code, components and assets remain under their respective terms. This license does not restrict rights independently granted by third-party licenses or applicable law. All rights not expressly granted are reserved by their respective holders.
+
+6. Disclaimer
+To the extent permitted by applicable law, the Code is provided as is, without express or implied warranty. Rights holders are not liable for losses resulting from its use.
+In case of ambiguity between the two texts, the Chinese text controls.

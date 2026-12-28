@@ -1,0 +1,24 @@
+using System;using System.Linq;using System.Windows;using System.Windows.Media;using System.Windows.Media.Imaging;using System.Runtime.InteropServices;using System.Collections.Generic;using System.Drawing.Imaging;
+namespace Miu;
+// D2D/DirectWrite draws the user's installed Segoe UI Emoji, including shaped ZWJ clusters.
+// Reconstruct transparent edges from black/white DCs; no font or vendor artwork is distributed.
+internal static class StickerEmoji {
+ [StructLayout(LayoutKind.Sequential)]struct Target{public int type,format,alpha;public float dpiX,dpiY;public int usage,level;}
+ [StructLayout(LayoutKind.Sequential)]struct C{public float r,g,b,a;public C(float gray){r=g=b=gray;a=1;}}
+ [StructLayout(LayoutKind.Sequential)]struct R{public float l,t,r,b;}
+ [StructLayout(LayoutKind.Sequential)]struct RI{public int l,t,r,b;}
+ [DllImport("d2d1.dll")]static extern int D2D1CreateFactory(int type,ref Guid iid,IntPtr options,out IntPtr factory);
+ [DllImport("dwrite.dll")]static extern int DWriteCreateFactory(int type,ref Guid iid,out IntPtr factory);
+ [UnmanagedFunctionPointer(CallingConvention.StdCall)]delegate int MakeTarget(IntPtr f,ref Target p,out IntPtr rt);
+ [UnmanagedFunctionPointer(CallingConvention.StdCall,CharSet=CharSet.Unicode)]delegate int MakeFormat(IntPtr f,[MarshalAs(UnmanagedType.LPWStr)]string fam,IntPtr collection,int weight,int style,int stretch,float size,[MarshalAs(UnmanagedType.LPWStr)]string locale,out IntPtr format);
+ [UnmanagedFunctionPointer(CallingConvention.StdCall)]delegate int Bind(IntPtr rt,IntPtr dc,ref RI rect);
+ [UnmanagedFunctionPointer(CallingConvention.StdCall)]delegate int Brush(IntPtr rt,ref C col,IntPtr props,out IntPtr br);
+ [UnmanagedFunctionPointer(CallingConvention.StdCall)]delegate void Begin(IntPtr rt);
+ [UnmanagedFunctionPointer(CallingConvention.StdCall)]delegate int End(IntPtr rt,out ulong t1,out ulong t2);
+ [UnmanagedFunctionPointer(CallingConvention.StdCall)]delegate void Clear(IntPtr rt,ref C color);
+ [UnmanagedFunctionPointer(CallingConvention.StdCall,CharSet=CharSet.Unicode)]delegate void Text(IntPtr rt,[MarshalAs(UnmanagedType.LPWStr)]string s,uint n,IntPtr fmt,ref R r,IntPtr br,int opts,int measure);
+ static T Slot<T>(IntPtr p,int n)where T:Delegate=>Marshal.GetDelegateForFunctionPointer<T>(Marshal.ReadIntPtr(Marshal.ReadIntPtr(p),IntPtr.Size*n));static void OK(int hr)=>Marshal.ThrowExceptionForHR(hr);static void Free(IntPtr p){if(p!=IntPtr.Zero)Marshal.Release(p);}
+ static readonly Dictionary<string,BitmapSource> cache=new();internal static BitmapSource Picture(string s){if(s.Length>36)return null;if(cache.TryGetValue(s,out var got))return got;var flag=StickerFlags.Try(s);if(flag!=null){cache[s]=flag;return flag;}BitmapSource ret=null;IntPtr f=default,dw=default,rt=default,fmt=default,br=default;try{var guid=new Guid("06152247-6F50-465A-9245-118BFD3B6007");OK(D2D1CreateFactory(0,ref guid,IntPtr.Zero,out f));guid=new Guid("b859ee5a-d838-4b5b-a2e8-1adc7d93db48");OK(DWriteCreateFactory(0,ref guid,out dw));var props=new Target{format=87,alpha=3,dpiX=96,dpiY=96};OK(Slot<MakeTarget>(f,16)(f,ref props,out rt));OK(Slot<MakeFormat>(dw,15)(dw,"Segoe UI Emoji",IntPtr.Zero,400,0,5,44,"en-US",out fmt));var ink=new C(.24f);OK(Slot<Brush>(rt,8)(rt,ref ink,IntPtr.Zero,out br));const int W=120,H=76;byte[] Draw(float bg){using var bmp=new System.Drawing.Bitmap(W,H,System.Drawing.Imaging.PixelFormat.Format32bppRgb);using(var g=System.Drawing.Graphics.FromImage(bmp)){var dc=g.GetHdc();try{var ri=new RI{r=W,b=H};OK(Slot<Bind>(rt,57)(rt,dc,ref ri));Slot<Begin>(rt,48)(rt);var col=new C(bg);Slot<Clear>(rt,47)(rt,ref col);var rect=new R{l=2,t=0,r=W,b=H};Slot<Text>(rt,27)(rt,s,(uint)s.Length,fmt,ref rect,br,4,0);OK(Slot<End>(rt,49)(rt,out _,out _));}finally{g.ReleaseHdc(dc);}}var bits=bmp.LockBits(new System.Drawing.Rectangle(0,0,W,H),ImageLockMode.ReadOnly,System.Drawing.Imaging.PixelFormat.Format32bppRgb);try{byte[] p=new byte[W*H*4];Marshal.Copy(bits.Scan0,p,0,p.Length);return p;}finally{bmp.UnlockBits(bits);}}var black=Draw(0);var white=Draw(1);int l=W,r=0,t=H,b=0;for(int i=0;i<black.Length;i+=4){int a=255-Math.Clamp((white[i]-black[i]+white[i+1]-black[i+1]+white[i+2]-black[i+2])/3,0,255);black[i+3]=(byte)a;if(a>3){var x=i/4%W;var y=i/4/W;l=Math.Min(l,x);r=Math.Max(r,x);t=Math.Min(t,y);b=Math.Max(b,y);}}if(r>=l&&b>=t){var img=BitmapSource.Create(W,H,96,96,PixelFormats.Pbgra32,null,black,W*4);ret=new CroppedBitmap(img,new Int32Rect(l,t,r-l+1,b-t+1));ret.Freeze();}}catch(ExternalException){}finally{Free(br);Free(fmt);Free(rt);Free(dw);Free(f);}if(cache.Count>=256)cache.Clear();cache[s]=ret;return ret;}
+ internal static bool IsEmoji(string s){int v=char.ConvertToUtf32(s,0);return (v>=0x1f000&&v<=0x1faff)||(v>=0x2600&&v<=0x27bf&&(!s.Contains('\uFE0E')))||s.Contains('\uFE0F')||s.Contains('\u20E3');}
+}
+

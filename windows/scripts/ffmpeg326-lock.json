@@ -1,0 +1,26 @@
+{
+  "version": "8.1.3",
+  "reviewed": true,
+  "files": {
+    "assets/ffmpeg326/bin/avcodec-62.dll": "a2648ff76677cd03b563779eb19f9659e604232d1e0d9d91e2da9aaafb7068e2",
+    "assets/ffmpeg326/bin/avfilter-11.dll": "775c860f066ce8b0d50df33ccb2e9043e787ce77c8e87569a362ec4b003bc0f4",
+    "assets/ffmpeg326/bin/avformat-62.dll": "6434e8903f33fa544325091ca4b57a531ea5c11ab08884df00c50cb74c0aafc8",
+    "assets/ffmpeg326/bin/avutil-60.dll": "79db738582d847b154528fff7a7572c2edda1eb73883aba59e8121e86cf68a11",
+    "assets/ffmpeg326/bin/ffmpeg.exe": "273c0e69b66316d246c7527efd018a1323e2d501249be1174c663b0e73a48e9e",
+    "assets/ffmpeg326/bin/ffprobe.exe": "e827cac9d3540a92e9fa815e6b780b179b921f42cebd0298d9c76803c53fe117",
+    "assets/ffmpeg326/bin/swresample-6.dll": "d9e0f4e6b200fd1f83b8e23107ce47d69d7ba12ef703e2c838f25716416ffe94",
+    "assets/ffmpeg326/bin/swscale-9.dll": "bbf7c2e305431b99b118d42a0de7bc6fd6512d7c04470ee1105426e4e780862b",
+    "assets/ffmpeg326/manifest.json": "6a2f36f2c22e9e3f3f7a6d3c0375334104ea5e18ab36165db1de2de5c5e5b133",
+    "assets/ffmpeg326/NOTICE.txt": "571805a7edc3d8c4f668f0f559bad5047e669dd389cf997f915bdfa2a073ad0a",
+    "assets/ffmpeg326/source/Build-FFmpeg326.sh": "bc22eb5ba0af58fbaa97255528b93eb817e892a262ea65443adda21b8dc90628",
+    "assets/ffmpeg326/source/COPYING.LGPLv2.1.txt": "246041b6ecf9bc32d718a62c57877c78b5eb397b6467e74ed7ae2626ab189c30",
+    "assets/ffmpeg326/source/COPYING.MinGW-w64-runtime.txt": "1db8da07b436c68833c0673ffee3d9fcb2526047f3820b81661865dfedc79a1f",
+    "assets/ffmpeg326/source/COPYING.MinGW-w64.txt": "f38e6194bd3bfa1b654f118e5acefe0aead437bbe669eee43957ccc65a7127f1",
+    "assets/ffmpeg326/source/COPYING.winpthreads.txt": "63263614cdd29f2f93cba85e992f041b31f9fc7b4033692f31269489a8a1b177",
+    "assets/ffmpeg326/source/COPYING.winstorecompat.txt": "fa7368d1f93d890c173177475d8ec7aff265a7d08f1f364d66f74d138978ce36",
+    "assets/ffmpeg326/source/ffmpeg-8.1.3.tar.xz": "7138d28c96d9d3e3af4ee3d8cad72741f8ffb40da90c1112235dea3ecd3178a3",
+    "assets/ffmpeg326/source/ffmpeg-8.1.3.tar.xz.asc": "5f2880c7fea01f8694d30cb9d06362f77241ee67ce5926b157a226b18f08a538",
+    "assets/ffmpeg326/source/LICENSE.md": "2e1d16c72fd74e12063776371da757322f8b77589386532f4fd8634bde7de1af",
+    "assets/ffmpeg326/source/LLVM-LICENSE.txt": "8d85c1057d742e597985c7d4e6320b015a9139385cff4cbae06ffc0ebe89afee"
+  }
+}

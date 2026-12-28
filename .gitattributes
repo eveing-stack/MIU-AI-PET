@@ -1,0 +1,5 @@
+# Keep the reviewed release files byte-identical across platforms.
+windows/** -text
+*.sh text eol=lf
+/LICENSE text eol=lf
+/README*.md text eol=lf
