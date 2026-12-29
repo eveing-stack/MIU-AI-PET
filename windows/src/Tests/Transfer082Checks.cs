@@ -47,7 +47,7 @@ static partial class Release082Checks
         using(var save=File.Create(screen)){
             var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(Sample(168,106,1)));png.Save(save);
         }
-        var sticker=new StickerEngine(source,()=>"");sticker.Import(screen);
+        var sticker=new StickerEngine(source);sticker.Import(screen);
         string hash=U.Hash(screen);
         string file=Here("external.txt");File.WriteAllText(file,"NEVER-EXPORT");
         b.Read("insert into miu_media326 values('shot','remote-2','图片',1,'截图.png',"+Db.Q(screen)+","+Db.Q(hash)+",500,0,'已解析','','')");

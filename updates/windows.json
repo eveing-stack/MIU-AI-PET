@@ -2,8 +2,8 @@
   "schema": 1,
   "platform": "windows",
   "stable": {
-    "version": "0.8.2",
-    "zh-CN": "在「角色 → 记忆」查看、搜索和锁定长期记忆，也可从其他 AI 导入。新档案默认保存以「记住：」开头的消息。新增 .miu 换机包、会话草稿、引用回复和多图排序。优化桌面气泡，修复小窗口误触、记忆编辑区折叠和预算提示等问题。",
-    "en-US": "Review, search and lock memories in Character → Memory, or import them from another AI. New profiles save messages starting with “Remember:” by default. Move to a new PC with a .miu file, keep drafts per chat, quote replies and reorder images. Includes smoother desktop bubbles, compact layout fixes and clearer usage limits."
+    "version": "0.9.0",
+    "zh-CN": "在「角色 → 外观工作室」切换珍珠白、冰晶、电影柔光和混搭外观。专业模式可直接用调色盘调基础色。桌宠、观景舱和表情改用实时 3D，修复关闭 3D 后预览拉伸变形。安装版支持更改目录和跨盘升级，成功后自动清理校验通过的旧版帧包与图集。升级前请备份，便携版请解压到新目录。",
+    "en-US": "Open Character → Appearance Studio to try Porcelain, Crystal, Cinema and Fusion. Pick a base color directly in Pro mode. MIU, the observatory and stickers now use real-time 3D. Resizing a static preview keeps its proportions. The installer supports moving to another drive and removes verified legacy frames and the atlas after a successful upgrade. Back up first. Extract the portable ZIP to a new folder."
   }
 }

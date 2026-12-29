@@ -9,11 +9,19 @@
 
 MIU 是一只住在桌面上的电子猫。点一下，和它聊聊刚冒出来的想法。你忙的时候，它就在一旁安静地打个盹。
 
-**V0.8.2 · Windows 11 x64**　[下载安装包](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.8.2/MIU-AI-PET-V0.8.2-Setup-x64.exe) · [便携版 ZIP](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.8.2/MIU-AI-PET-V0.8.2-Portable-x64.zip) · [更新说明与 SHA-256](https://github.com/eveing-stack/MIU-AI-PET/releases/tag/windows-v0.8.2)
+**V0.9.0 · Windows 11 x64**　[下载安装包](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.9.0/MIU-AI-PET-V0.9.0-Setup-x64.exe) · [便携版 ZIP](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.9.0/MIU-AI-PET-V0.9.0-Portable-x64.zip) · [源码 ZIP](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.9.0/MIU-AI-PET-V0.9.0-Windows-PublicSource.zip) · [更新说明与 SHA-256](https://github.com/eveing-stack/MIU-AI-PET/releases/tag/windows-v0.9.0)
 
-**本次更新**　现在可以查看、编辑和锁定 MIU 的记忆，或从其他 AI 导入。聊天支持引用、草稿和多图排序。换电脑时，用一个 `.miu` 文件就能带走已保存的资料。[完整更新日志](CHANGELOG.md#zh)
+**本次更新**　MIU 的桌宠、观景舱和内置表情用 Direct3D 11 实时绘制。新版可直接在主窗口换装，支持自选安装位置，并修复关闭 3D 后预览拉伸变形的问题。[完整更新日志](CHANGELOG.md#zh)
 
-安装版默认随 Windows 登录启动。便携版请完整解压后运行 `MIU-AI-PET.exe`。两个版本均未签名，可在「设置 → 关于」检查更新。
+升级前请先备份。安装版可原地升级或更改目录，成功后会清理校验通过的旧帧包和图集。便携版请完整解压到新目录，运行 `MIU-AI-PET.exe`，再迁移资料。两个版本均未签名，可在「设置 → 关于」检查更新。
+
+### 给 MIU 换一身颜色
+
+打开 **角色 → 外观工作室**，就在「形态与动画」右边。先选珍珠白、冰晶、电影柔光或混搭，再进入 **专业模式 → 材质 → 外壳 → 基础色**，点「调色盘」。拖动色面时，左侧的 MIU 会跟着变色。
+
+<img src="assets/appearance-studio-zh.png" width="100%" alt="MIU 外观工作室的基础色调色盘与实时预览，粉色外壳配蓝色猫耳">
+
+点「确定」保留试色，按 Esc 取消。用「另存为」收藏方案，点「应用外观」让桌宠换装。还能把当前外观的表情导出为透明图片或动图。
 
 ### 「记住：我喜欢简短的回答，最好带一个例子。」
 

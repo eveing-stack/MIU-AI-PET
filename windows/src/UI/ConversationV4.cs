@@ -443,7 +443,7 @@ sealed partial class Desk
         if (!MountedChat) return;
         bool reset = conversationId != e.Books.Session; if (reset) BindChatSession(e.Books.Session);
         bool follow = reset || AtChatEnd(); streamClock?.Stop();
-        string sid = Db.Q(conversationId); var rows = e.Books.Read($"select id,role,body,at,{Books.MediaColumn} from msgs where sid={sid} " + (beforeMessage == 0 ? "" : "and id<" + beforeMessage) + $" order by id desc limit {ChatPageSize + 1}");
+        string sid = Db.Q(conversationId); var rows = e.Books.Read($"select id,role,body,at,{Books.MediaColumn},{Books.LookColumn} from msgs where sid={sid} " + (beforeMessage == 0 ? "" : "and id<" + beforeMessage) + $" order by id desc limit {ChatPageSize + 1}");
         bool older = rows.Count > ChatPageSize; if (older) rows.RemoveAt(ChatPageSize); rows.Reverse();
         var items=new List<FrameworkElement>(rows.Count+1);
         var reuse=conversationRows.Children.OfType<FrameworkElement>().Where(x=>x.Tag is ChatStamp).ToDictionary(x=>(ChatStamp)x.Tag);
@@ -470,7 +470,7 @@ sealed partial class Desk
             bool mine=r[1]=="user",retryable=beforeMessage==0 && r==rows[^1] && !e.Busy;
             var stamp=new ChatStamp(r[0],r[1],r[2],r[3],retryable,r[4]);
             if(reuse.TryGetValue(stamp,out var old)){items.Add(old);continue;}
-            var reader=new MessageReader(r[2],CopyChatText,!mine,stickers:e.Stickers,openLink:url=>new Browser(e,url).Show());
+            var reader=new MessageReader(r[2],CopyChatText,!mine,stickers:e.Stickers,openLink:url=>new Browser(e,url).Show(),snapshot:r.Length>5?r[5]:"");
             var row=MessageLine(reader,mine,r[3],retryable,r[4]);
             row.Tag=stamp;BindMessage082(row,reader,r);
             items.Add(row);

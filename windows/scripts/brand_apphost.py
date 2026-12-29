@@ -14,7 +14,7 @@ ICON_SHA = 'f7b883b4355b168dcf4b7dc0478e18cb163bc559be847934b2c89a3143b8a21c'
 SIZES = (16,20,24,32,48,64,128,256)
 APP = 'MIU-AI-PET.exe'
 PRODUCT = 'MIU AI PET'
-VERSION = '0.8.2'
+VERSION = '0.9.0'
 
 
 def require(test, reason):
@@ -94,7 +94,7 @@ def verify(path):
     res,_=pe_image(path);verify_icons(res,icon_frames(ICO.read_bytes()))
     # SDK apphosts can carry a different, equally valid version block; use the OS reader.
     import subprocess
-    probe='''$v=[Diagnostics.FileVersionInfo]::GetVersionInfo($env:MIU_HOST_QA); if ($v.ProductName -cne 'MIU AI PET' -or "$($v.FileMajorPart).$($v.FileMinorPart).$($v.FileBuildPart).$($v.FilePrivatePart)" -ne '0.8.2.0' -or "$($v.ProductMajorPart).$($v.ProductMinorPart).$($v.ProductBuildPart).$($v.ProductPrivatePart)" -ne '0.8.2.0'){exit 1}'''
+    probe='''$v=[Diagnostics.FileVersionInfo]::GetVersionInfo($env:MIU_HOST_QA); if ($v.ProductName -cne 'MIU AI PET' -or "$($v.FileMajorPart).$($v.FileMinorPart).$($v.FileBuildPart).$($v.FilePrivatePart)" -ne '0.9.0.0' -or "$($v.ProductMajorPart).$($v.ProductMinorPart).$($v.ProductBuildPart).$($v.ProductPrivatePart)" -ne '0.9.0.0'){exit 1}'''
     subprocess.run(['pwsh','-NoProfile','-NonInteractive','-Command',probe],env={**os.environ,'MIU_HOST_QA':str(path)},check=True)
 
 
@@ -126,4 +126,4 @@ if __name__=='__main__':
     if args.output is None and args.backup is None: verify(args.host)
     elif args.output and args.backup: brand(args.host,args.output,args.backup)
     else:p.error('--output and --backup are required together')
-    print('Verified: native MIU apphost, 8 identical icon images, product/file 0.8.2.0')
+    print('Verified: native MIU apphost, 8 identical icon images, product/file 0.9.0.0')

@@ -31,7 +31,7 @@ sealed partial class Desk
         string title=import?L("这是新电脑","New computer"):L("这是旧电脑","Old computer");
         string label=import?L("一键导入","Import"):L("一键导出","Export");
         var inner=new Grid{Margin=new Thickness(19,16,18,16)};
-        var art=new TransferScene082(SlicePortrait(100),import,true,s.Int("fps",144)){
+        var art=new TransferScene082(SlicePortrait(100),import,true,s.TargetHz(e.Pet.DisplayHz),s.Appearance){
             HorizontalAlignment=HorizontalAlignment.Right,VerticalAlignment=VerticalAlignment.Center,
             Width=179,Margin=new Thickness(0,0,0,6)};
         if(import)art.LayoutTransform=new ScaleTransform(-1,1);

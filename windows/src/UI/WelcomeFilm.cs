@@ -21,6 +21,11 @@ sealed partial class Desk {
     internal void PlayWelcome()=>PlayWelcome(false);
     internal void PlayWelcome(bool first){
         if(welcome!=null||!IsVisible)return;
+        if(!e.S.Appearance.Plan.Enabled){
+            if(first||welcomePackage082!=null)FirstSteps082();
+            else Note(Words.English?"Turn on real-time 3D in Rendering quality to replay the intro.":"请在「渲染与画质」中开启实时 3D 后重播。");
+            return;
+        }
         dismissOverlay?.Invoke();
         var previous=Keyboard.FocusedElement;
         var film=new WelcomeFilm(this,e,welcomePortrait,dark);
@@ -57,8 +62,8 @@ sealed class WelcomeFilm:Grid {
     double controlsUntil=2.55;
     readonly bool dark;
     WelcomeRenderer renderer;
-    bool closed,skipping;
-    double last,resizeAt;
+    bool closed,skipping,pausedForDisplay;
+    double last,resizeAt,next;
     internal double Elapsed{get;private set;}
     internal bool Direct=>renderer?.Direct==true;
     internal int Frames{get;private set;}
@@ -114,7 +119,8 @@ sealed class WelcomeFilm:Grid {
         try{score.Open(new Uri(System.IO.Path.Combine(U.App,"assets","welcome.wav")));}
         catch(Exception){sound.Visibility=Visibility.Collapsed;}
         try{
-            var ready=await Task.Run(WelcomeRenderer.Prepare);
+            var library=engine.S.Appearance;
+            var ready=await Task.Run(()=>WelcomeRenderer.Prepare(library));
             if(closed){ready?.Dispose();return;}
             if(ready==null){Stop(true);return;}
             renderer=ready;renderer.Attach(owner);
@@ -123,22 +129,30 @@ sealed class WelcomeFilm:Grid {
         }catch(Exception){Stop(true);}
     }
     void State(object sender,EventArgs args){
-        CompositionTarget.Rendering-=Render;last=0;
+        CompositionTarget.Rendering-=Render;last=next=0;
         if(closed||skipping)return;
         if(owner.WindowState==WindowState.Minimized){
             if(playing)score.Pause();
             return;
         }
-        if(playing)score.Play();
+        if(playing&&!pausedForDisplay)score.Play();
         CompositionTarget.Rendering+=Render;
     }
     void Render(object sender,EventArgs args){
         if(closed||skipping||ActualWidth<64||ActualHeight<64)return;
+        if(DisplayPower.Paused){
+            if(!pausedForDisplay&&playing)score.Pause();
+            pausedForDisplay=true;last=next=0;return;
+        }
+        if(pausedForDisplay){pausedForDisplay=false;if(playing)score.Play();}
         if(!opened&&sound.IsVisible&&Environment.TickCount64-startAt<650)return;
-        double now=((RenderingEventArgs)args).RenderingTime.TotalSeconds;
-        if(last==now)return;
+        // Composition time stalls under occlusion. Keep the 28 s choreography on the active clock.
+        double now=(double)System.Diagnostics.Stopwatch.GetTimestamp()/System.Diagnostics.Stopwatch.Frequency;
+        if(last==now||now+.0005<next)return;
+        int limit=engine.S.Appearance.MaximumHz;
+        if(limit>0)next=next==0||now-next>1d/limit?now+1d/limit:next+1d/limit;
         if(last!=0){
-            double dt=Clamp(now-last,0,.35);
+            double dt=Max(0,now-last);
             Elapsed+=dt;
             // Smooth out media-clock granularity while holding the choreography to the soundtrack.
             if(playing&&opened&&Frames%6==0){

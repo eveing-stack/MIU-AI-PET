@@ -17,7 +17,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 BRAND = runpy.run_path(str(ROOT/'scripts/brand_apphost.py'))
 FFMPEG = runpy.run_path(str(ROOT/'scripts/release_ffmpeg326.py'))
-VERSION, EDITION = '0.8.2', 'Living Companion'
+VERSION, EDITION = '0.9.0', 'Living Companion'
 PREFIX = 'MIU-AI-PET-V'+VERSION
 FOLDER = PREFIX+'-Release'
 SETUP, PORTABLE, SOURCE, BACKUP = [PREFIX+x for x in ('-Setup-x64.exe','-Portable-x64.zip','-Source.zip','-Backup.zip')]
@@ -28,7 +28,12 @@ ICON_SHA = BRAND['ICON_SHA']
 PET = 'assets/native-pet/miu-ai-pet/'
 NATIVE_HASHES = {'pet.json':'1bcba584ffb6e33c0d9d3cd60a4e38c0f192594047c09c408768ab4023affe9b',
                  'spritesheet.webp':'46b417de324891c9104dfabc07b67f53f5444472debc51c7b55094757c7ac257'}
-MEDIA = [PET+n for n in NATIVE_HASHES] + ['assets/character/'+n for n in ('hd-frames.zip','atlas.png','MIU-character-master.png')] + ['assets/animation-config.json','assets/welcome.wav','assets/pet-sounds.zip']
+MEDIA = [PET+n for n in NATIVE_HASHES] + ['assets/character/MIU-character-master.png','assets/animation-config.json','assets/welcome.wav','assets/pet-sounds.zip',
+    'assets/appearance/Studio.ibl','assets/webp/MIU.WebP.dll','assets/webp/AUTHORS.txt','assets/webp/COPYING.txt','assets/webp/PATENTS.txt']
+MEDIA += ['assets/appearance/rest/'+mood+'.png' for mood in 'angry coding deep-idle excited failed greeting happy idle sleep success surprised thinking waiting wake-up wink working'.split()]
+OPTICS = ('src/Rendering/Appearance.h','src/Rendering/Cat.hlsl','src/Rendering/Glass.hlsli','src/Rendering/Optics.cpp','src/Rendering/Resolve.hlsl',
+          'tests/Lighting/Studio.cs','tests/Lighting/Bake.ps1',
+          'tests/Appearance/Assets.csproj','tests/Appearance/Assets.cs','scripts/Build-WebP.ps1','scripts/Encode-WebP.c','scripts/libwebp-1.6.0.tar.gz')
 CONFIG = ['config/personality.json','config/system-prompt.txt']
 RUNTIME_SCRIPTS = ('LocalMedia','Install-Native-Pet','Uninstall-Native-Pet','Common','Backup','Restore','Diagnose','Start','Stop')
 LICENSES = ('MIU-LICENSE.txt','THIRD-PARTY-NOTICES.txt','LICENSE.txt','ThirdPartyNotices.txt','WebView2-LICENSE.txt','PdfPig-LICENSE.txt')
@@ -95,7 +100,7 @@ def tree_hash(hashes):
     return hashlib.sha256(''.join(f'{h}  {n}\n' for n,h in sorted(hashes.items())).encode()).hexdigest()
 
 
-SETUP_UI = ('installer/Setup.nsi', 'installer/Setup.xaml', 'installer/Setup.cs', 'installer/Setup.manifest', 'installer/Companion.cs')
+SETUP_UI = ('installer/Pearl.bin', 'installer/Setup.nsi', 'installer/Setup.xaml', 'installer/Setup.cs', 'installer/Setup.manifest', 'installer/Companion.cs', 'installer/Installation.cs')
 
 def source_files(root):
     lines = checked(root/'scripts/release-source.txt').read_text(encoding='utf-8-sig').splitlines()
@@ -107,7 +112,7 @@ def source_files(root):
         relative(n)
         allowed = (n in [*ff, FFMPEG['LOCK'], 'scripts/Build-FFmpeg326.sh', *MEDIA, ICON, *CONFIG, 'MIU-AI-PET.csproj','version.json','LICENSE','THIRD-PARTY-NOTICES.txt',
                          *SETUP_UI,'tests/Migration328Fixture.cs','tests/Fixture.cs','tests/Run-Security326.ps1','tests/Security326Fixture.cs','scripts/RELEASE-328.md',
-                         'src/UI/expressions.png','src/Rendering/Renderer.cpp','src/Rendering/Pet.hlsl','src/Rendering/Stage.hlsl','src/Rendering/Welcome.cpp','src/Rendering/Welcome.hlsl','src/Rendering/MIU.Renderer.dll','scripts/PdfPig-LICENSE.txt','scripts/release-source.txt','src/UI/design-tokens.json'] or
+                         *OPTICS,'src/Rendering/Renderer.cpp','src/Rendering/Pet.hlsl','src/Rendering/Stage.hlsl','src/Rendering/Welcome.cpp','src/Rendering/Welcome.hlsl','src/Rendering/MIU.Renderer.dll','scripts/PdfPig-LICENSE.txt','scripts/release-source.txt','src/UI/design-tokens.json'] or
                    re.fullmatch(r'src/[\w-]+/README\.md',n) or
                    re.fullmatch(r'docs/(?:[\w. -]+/)*[\w. -]+\.md', n) or
                    n in PUBLIC_DOCS or
@@ -118,14 +123,14 @@ def source_files(root):
     for path in entries(root/'src'):
         name=path.relative_to(root).as_posix()
         if path.suffix.lower() in ('.cs','.xaml','.json'): need(name in files, 'Review and add source: '+name)
-    for n in (*ff,FFMPEG['LOCK'],'scripts/release_ffmpeg326.py','scripts/Build-FFmpeg326.sh','scripts/Prepare-FFmpeg326.ps1',*MEDIA, ICON, *CONFIG, 'scripts/brand_apphost.py','scripts/RELEASE-328.md','scripts/release_renaissance.py','scripts/Release-Art.ps1',*SETUP_UI,'version.json','MIU-AI-PET.csproj'):
+    for n in (*ff,FFMPEG['LOCK'],'scripts/release_ffmpeg326.py','scripts/Build-FFmpeg326.sh','scripts/Prepare-FFmpeg326.ps1',*MEDIA, ICON, *CONFIG, 'scripts/brand_apphost.py','scripts/RELEASE-328.md','scripts/release_renaissance.py','scripts/Release-Art.ps1',*SETUP_UI,*OPTICS,'version.json','MIU-AI-PET.csproj'):
         need(n in files,'Missing source manifest entry: '+n)
     return files
 
 
 def managed_version(path):
     result=subprocess.run(['pwsh','-NonInteractive','-NoProfile','-Command',
-        '$f=$env:MIU_RELEASE_BINARY;$v=[Diagnostics.FileVersionInfo]::GetVersionInfo($f);if($v.ProductName -cne "MIU AI PET" -or "$($v.FileMajorPart).$($v.FileMinorPart).$($v.FileBuildPart).$($v.FilePrivatePart)" -ne "0.8.2.0"){throw "Managed DLL product/file version must be MIU AI PET 0.8.2.0"};[Reflection.AssemblyName]::GetAssemblyName($f).Version.ToString()'],
+        '$f=$env:MIU_RELEASE_BINARY;$v=[Diagnostics.FileVersionInfo]::GetVersionInfo($f);if($v.ProductName -cne "MIU AI PET" -or "$($v.FileMajorPart).$($v.FileMinorPart).$($v.FileBuildPart).$($v.FilePrivatePart)" -ne "0.9.0.0"){throw "Managed DLL product/file version must be MIU AI PET 0.9.0.0"};[Reflection.AssemblyName]::GetAssemblyName($f).Version.ToString()'],
         env={**os.environ,'MIU_RELEASE_BINARY':str(path)},check=True,capture_output=True,text=True)
     return result.stdout.strip()
 
@@ -149,7 +154,7 @@ def amd64(path):
 
 def payload_files(root, payload, src):
     v=load(checked(payload/'version.json')); need((v.get('version'),v.get('edition'),v.get('arch'),v.get('name'),v.get('english'))==(VERSION,EDITION,'win-x64','MIU AI PET',BRAND['PRODUCT']),'Wrong payload version/edition/arch/brand')
-    need(managed_version(checked(payload/(APP+'.dll')))=='0.8.2.0','Managed DLL version is not 0.8.2.0')
+    need(managed_version(checked(payload/(APP+'.dll')))=='0.9.0.0','Managed DLL version is not 0.9.0.0')
     BRAND['verify'](checked(payload/(APP+'.exe')))
     cfg=load(checked(payload/(APP+'.runtimeconfig.json')))['runtimeOptions']; framework={i['name'] for i in cfg.get('includedFrameworks',[]) if i['version'].startswith('10.')}
     need(cfg.get('tfm')=='net10.0' and {'Microsoft.WindowsDesktop.App','Microsoft.NETCore.App'}<=framework,'Missing self-contained .NET 10 Desktop runtime')
@@ -178,7 +183,7 @@ def payload_files(root, payload, src):
     files={}
     for n in sorted(expected):
         p=checked(payload/n); need(p.is_file(), 'Missing payload file: '+n); files[n]=p
-    for n in (APP+'.exe','coreclr.dll', 'WebView2Loader.dll' if 'WebView2Loader.dll' in files else nested): amd64(files[n])
+    for n in (APP+'.exe','coreclr.dll','MIU.Renderer.dll','assets/webp/MIU.WebP.dll','WebView2Loader.dll' if 'WebView2Loader.dll' in files else nested): amd64(files[n])
     # Some runtime pack layouts list satellite DLLs only in the runtime's own deps.
     # Accept only known DLL names paired with a shipped base assembly.
     excluded={'scripts/MIU-AI-PET-Native.zip', *[n for n in src if n.startswith('scripts/') and n.endswith('.ps1')]}
@@ -203,7 +208,7 @@ def data_for(root, payload):
     for n,h in PDFPIG_HASHES.items():need(ph[n]==h,'Unexpected NuGet PdfPig binary: '+n)
     need(ph['MIU-LICENSE.txt']==sh['LICENSE'],'Application license mismatch')
     need(ph['PdfPig-LICENSE.txt']==sh['scripts/PdfPig-LICENSE.txt']==PDFPIG_LICENSE_SHA,'Unexpected PdfPig license')
-    need(sh[ICON]==ICON_SHA,'Reviewed 0.8.2 icon changed')
+    need(sh[ICON]==ICON_SHA,'Reviewed 0.9.0 icon changed')
     for n,h in {'config/personality.json':'bef4130fe59143ffdeb0a2f0f84713ed8a8196b3b58b448eab1f692d5c2e1a43','config/system-prompt.txt':'2fa13aa0a29391382d458e0072c8e14115f50470fabdb26207c9c5942f9fbe0e'}.items():need(sh[n]==h,'Default source config changed; review public template: '+n)
     for n,h in NATIVE_HASHES.items():need(sh[PET+n]==h,'Native asset changed: '+n)
     identity={'version':VERSION,'edition':EDITION,'payloadSha256':tree_hash(ph),'sourceSha256':tree_hash(sh),'assemblySha256':ph[APP+'.dll']}
@@ -214,7 +219,7 @@ def evidence(root, identity):
     receipt=load(checked(root/'release-evidence.json'))
     for k,v in identity.items():need(receipt.get(k)==v,'QA receipt differs: '+k)
     need(receipt.get('approved') is True,'Release review has not been approved')
-    reports=receipt['reports'];need(set(reports)==set(REPORTS),'Missing self/Renaissance/Companion 0.8.2 QA evidence')
+    reports=receipt['reports'];need(set(reports)==set(REPORTS),'Missing self/Renaissance/Companion 0.9.0 QA evidence')
     summary={}
     for test in REPORTS:
         item=reports[test]; n=relative(item['path']);p=checked(root/n)
@@ -238,24 +243,27 @@ def put_json(path, value):
     path.write_text(json.dumps(value,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 
 
-def compile_setup(root, files, nsis, tmp, dest):
+def compile_setup(root, files, nsis, tmp, dest, sandbox=None):
     need(digest(checked(nsis))==NSIS_SHA,'makensis.exe differs from the pinned local NSIS 3.11 launcher')
     need(digest(checked(nsis.parent/'Bin/makensis.exe'))=='42850802704ecb11163f7e0329d35ee54bd288953200d4966e226d572848cfc5','Unexpected NSIS compiler')
     def esc(text):
         need(not any(c in text for c in '\r\n"'),'Invalid NSIS path');return text.replace('$','$$')
-    add=[]; remove=[]; dirs=set(); prev=None
+    add=[]; prev=None
     for name,p in sorted(files.items()):
         relative(name);rel=name.replace('/','\\'); folder=rel.rpartition('\\')[0]
         if folder!=prev:
             add.append('SetOutPath "$INSTDIR\\app'+('\\'+folder if folder else '')+'"');prev=folder
         add.append(f'File "/oname={name.split("/")[-1]}" "{esc(str(p))}"')
-        remove.append(f'Delete "$8\\{rel}"'); dirs.update(str(d).replace('/','\\') for d in PurePosixPath(name).parents if str(d)!='.')
-    # Restore SetOutPath before writing shortcuts/working directory.
-    add.append('SetOutPath "$INSTDIR\\app"');remove += [f'RMDir "$8\\{d}"' for d in sorted(dirs,key=len,reverse=True)]+['RMDir "$8"']
-    for n,lines in [('add',add),('remove',remove)]: (tmp/(n+'.nsh')).write_text('\n'.join(lines)+'\n',encoding='utf-8-sig')
-    (tmp/'Payload.txt').write_text(''.join(f'{p.stat().st_size}\t{name}\n' for name,p in sorted(files.items())),encoding='utf-8')
-    subprocess.run(['pwsh','-NoProfile','-NonInteractive','-File',str(root/'scripts/Release-Art.ps1'),'-Icon',str(root/ICON),'-Directory',str(tmp)],check=True)
-    defines={'OUTPUT':dest,'ICONFILE':root/ICON,'FRONTEND':tmp/'MIU.Setup.exe','RENDERER':root/'src/Rendering/MIU.Renderer.dll','ADDFILES':tmp/'add.nsh','REMOVEFILES':tmp/'remove.nsh'}
+    (tmp/'add.nsh').write_text('\n'.join(add)+'\n',encoding='utf-8-sig')
+    (tmp/'Payload.txt').write_text(''.join(f'{p.stat().st_size}\t{name}\t{digest(p)}\n' for name,p in sorted(files.items())),encoding='utf-8')
+    args=['pwsh','-NoProfile','-NonInteractive','-File',str(root/'scripts/Release-Art.ps1'),'-Icon',str(root/ICON),'-Directory',str(tmp)]
+    defines={'OUTPUT':dest,'ICONFILE':root/ICON,'FRONTEND':tmp/'MIU.Setup.exe','RENDERER':root/'src/Rendering/MIU.Renderer.dll','ADDFILES':tmp/'add.nsh'}
+    if sandbox:
+        home,cross,key=sandbox
+        (tmp/'Lab.cs').write_text(f'static class Lab {{ public const string Home=@"{home}", Cross=@"{cross}", Key=@"{key}"; }}',encoding='utf-8-sig')
+        args.append('-Sandbox')
+        defines.update({'MIU_LAB':home,'MIU_KEY':key})
+    subprocess.run(args,check=True)
     subprocess.run([str(nsis),'/NOCONFIG','/V2',*[f'/D{k}={v}' for k,v in defines.items()],str(root/'installer/Setup.nsi')],check=True)
     BRAND['verify_icons'](BRAND['pe_image'](dest,False)[0], BRAND['icon_frames']((root/ICON).read_bytes()))
     need(version_resource(dest)==tuple(int(part) for part in VERSION.split('.'))+(0,),'Setup version resource mismatch')

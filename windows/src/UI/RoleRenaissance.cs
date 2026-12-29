@@ -19,6 +19,7 @@ sealed partial class Desk
             case "人设": SlicePersona(); break;
             case "记忆": MemoryPage082(); break;
             case "动画": Animation326(); break;
+            case "外观工作室": StudioPage(); break;
             case "声音":
                 var sound = SliceSections("本地声音与设备", Sound);
                 canvas.Children.Add(SliceSplit(sound[0],sound[1]));
@@ -73,28 +74,15 @@ sealed partial class Desk
     {
         var parts = SliceSections("桌面显示", Animation);
         var motion = new StackPanel(); var strip = SegmentR(motion,"动作样张","点击样张可让桌面伙伴预演这个动作。");
-        BitmapSource atlas = null;
-        try
-        {
-            using var file=File.OpenRead(e.Vault.Asset("assets/character/atlas.png"));
-            var im = BitmapFrame.Create(file,BitmapCreateOptions.None,BitmapCacheOption.OnLoad); im.Freeze(); atlas=im;
+        var samples=new WrapPanel();strip.Children.Add(samples);
+        foreach(var (clip,state,caption) in new[]{("idle","Idle","待机"),("greeting","Greeting","招呼"),("working","Working","工作")}){
+            var art=new Image{Source=Portraits.Face(clip),Width=70,Height=72,Stretch=Stretch.Uniform};
+            RenderOptions.SetBitmapScalingMode(art,BitmapScalingMode.HighQuality);
+            var stack=new StackPanel();stack.Children.Add(art);var text=Ink(caption,12,"secondary");
+            text.HorizontalAlignment=HorizontalAlignment.Center;stack.Children.Add(text);
+            var b=Btn("",()=>e.Pet.Set("preview",state,12,3));b.Style=(Style)FindResource("auxBtn");b.Padding=new Thickness(4);
+            b.Content=stack;b.ToolTip="预演"+caption;AutomationProperties.SetName(b,"预演"+caption);samples.Children.Add(b);
         }
-        catch(Exception ex) when(ex is IOException or NotSupportedException or UnauthorizedAccessException) { }
-        var samples=new WrapPanel(); strip.Children.Add(samples);
-        if (atlas?.PixelWidth>=192 && atlas.PixelHeight>=1872)
-        {
-            foreach(var (row,state,caption) in new[]{(0,"Idle","待机"),(3,"Greeting","招呼"),(7,"Working","工作")})
-            {
-                var frame=new CroppedBitmap(atlas,new Int32Rect(0,row*208,192,208)); frame.Freeze();
-                var art=new Image{Source=frame,Width=70,Height=72,Stretch=Stretch.Uniform};
-                RenderOptions.SetBitmapScalingMode(art,BitmapScalingMode.HighQuality);
-                var stack=new StackPanel(); stack.Children.Add(art); var text=Ink(caption,12,"secondary");
-                text.HorizontalAlignment=HorizontalAlignment.Center; stack.Children.Add(text);
-                var b=Btn("",()=>e.Pet.Set("preview",state,12,3)); b.Style=(Style)FindResource("auxBtn"); b.Padding=new Thickness(4);
-                b.Content=stack; b.ToolTip="预演"+caption; AutomationProperties.SetName(b,"预演"+caption);samples.Children.Add(b);
-            }
-        }
-        else strip.Children.Add(Ink("原生图集不可用，仍可在下方预演桌面动作。",12,"muted"));
         motion.Children.Add(parts[1]);
         canvas.Children.Add(SliceSplit(motion,parts[0],1.4));
     }

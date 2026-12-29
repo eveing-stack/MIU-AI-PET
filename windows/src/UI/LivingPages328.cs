@@ -2,7 +2,79 @@ using System;using System.Collections.Generic;using System.Globalization;using S
 namespace Miu;
 sealed partial class Desk {
  void Personality328Page(){body=SegmentR(canvas,"交流风格","保留你原有的角色与系统提示词，只增加简短的语气偏好。百分比是表达倾向，不是人的真实情绪。");var preset=Choice("人格预设",Persona328.Profiles.Select(x=>x.Name),U.S(s.P,Persona328.PresetKey,"自然伙伴"));var nick=Field("专属称呼（空白时不用称呼）",Persona328.Preferred(s,e.Books));var knobs=new List<Slider>();var all=new StackPanel();body.Children.Add(all);for(int i=0;i<Persona328.Dials.Length;i++){var d=Persona328.Dials[i];var row=new Grid{Margin=new Thickness(0,3,0,3)};row.ColumnDefinitions.Add(new(){Width=new GridLength(130)});row.ColumnDefinitions.Add(new(){MaxWidth=345});row.ColumnDefinitions.Add(new(){Width=new GridLength(55)});var label=Ink(d.Label,13);row.Children.Add(label);var slide=new Slider{Style=(Style)FindResource("personaSlider"),IsMoveToPointEnabled=true,Minimum=0,Maximum=100,Value=Persona328.Value(s.P,i),TickFrequency=1,IsSnapToTickEnabled=true,ToolTip=Words.T(d.Low)+"  ↔  "+Words.T(d.High)};AutomationProperties.SetName(slide,Words.T(d.Label));Grid.SetColumn(slide,1);row.Children.Add(slide);var val=Ink(((int)slide.Value).ToString(),12,"muted");val.HorizontalAlignment=HorizontalAlignment.Right;Grid.SetColumn(val,2);row.Children.Add(val);slide.ValueChanged+=(o,k)=>val.Text=((int)slide.Value).ToString();knobs.Add(slide);all.Children.Add(row);}var emoji=Choice("Emoji 使用频率",new[]{"关闭","较少","自然","丰富","自定义"},s.P["emojiLevel328"]?.ToString()??"自然");var stickers=Choice("动态表情包频率",new[]{"关闭","较少","自然","丰富","自定义"},s.P["stickerLevel328"]?.ToString()??"较少");void ApplyRate(ComboBox c,int i){int n=c.SelectedIndex switch{0=>0,1=>10,2=>35,3=>75,_=>-1};if(n>=0)knobs[i].Value=n;}emoji.SelectionChanged+=(o,k)=>ApplyRate(emoji,7);stickers.SelectionChanged+=(o,k)=>ApplyRate(stickers,8);preset.SelectionChanged+=(o,k)=>{var item=Persona328.Profiles[Math.Max(0,preset.SelectedIndex)];if(item.Name=="用户自定义")return;for(int i=0;i<knobs.Count;i++)knobs[i].Value=i<item.Values.Length?item.Values[i]:50;emoji.SelectedIndex=4;stickers.SelectedIndex=4;};var preview=Ink("",13,"secondary");body.Children.Add(preview);void SavePersona(){var name=nick.Text.Trim();if(name!=""&&!Persona328.ValidName(name))throw new ArgumentException("称呼需为 1–32 个普通字符。");s.P["user"]=name;s.P["moodNoNickname"]=name=="";s.P[Persona328.PresetKey]=preset.SelectedItem.ToString();for(int i=0;i<knobs.Count;i++)s.P[Persona328.Dials[i].Key]=(int)knobs[i].Value;s.P["emojiLevel328"]=emoji.SelectedItem.ToString();s.P["stickerLevel328"]=stickers.SelectedItem.ToString();s.Save();}Buttons(("应用人格",()=>{SavePersona();Note("人设已应用到后续聊天与陪伴");}),("本地表达预览",()=>{SavePersona();string text=knobs[2].Value>60?"忙完啦？灵感是不是又跑去度假了。":knobs[0].Value>65?"忙完了就歇一会儿吧。":"忙完啦？";preview.Text=Persona328.Render("{{user_preferred_name}}，"+text,s,e.Books).TrimStart('，');}),("用当前人设试聊",()=>{SavePersona();e.Open("聊天");}));}
- void StickerManagement328(){body=SegmentR(canvas,"表情收藏","内置表情使用 MIU 原高清动画，导入只复制你选定的本地文件。");var available=e.Stickers.Search();Line(Words.English?$"{available.Count} stickers. Hover to preview or right-click to manage.":$"本机可见 {available.Count} 项。悬停可播放预览；右键或管理入口可调整名称、标签、收藏和自动使用方式。");Buttons(("打开表情收藏与管理",()=>StickerPicker.Manage(e)),("打开 Emoji 选择器",()=>StickerPicker.Open(e,null,true)));var strip=new WrapPanel();body.Children.Add(strip);foreach(var a in available.Take(5)){var g=new StackPanel{Margin=new Thickness(4)};g.Children.Add(e.Stickers.View(a.Id));g.Children.Add(Ink(a.Name,12,"muted"));strip.Children.Add(g);}}
+ string selectedBuiltin;
+ void StickerManagement328(){
+    var library=e.Stickers.Search();
+    var items=library.Where(a=>a.Builtin).ToArray();
+    var selected=items.FirstOrDefault(x=>x.Id==selectedBuiltin)??items.FirstOrDefault();
+    var title=new DockPanel{Margin=new Thickness(0,7,0,13)};
+    var tools=new WrapPanel{HorizontalAlignment=HorizontalAlignment.Right};
+    tools.Children.Add(WorkView.Command(WorkView.L("选择 Emoji","Emoji"),"\uE76E",()=>StickerPicker.Open(e,null,true)));
+    tools.Children.Add(WorkView.Command(WorkView.L("导入与管理","Import & manage"),"\uE8B5",()=>{
+        StickerPicker.Manage(e,selected?.Id);
+        if(page=="表情包")FreshR(page);
+    },"uiButton"));
+    DockPanel.SetDock(tools,Dock.Right);title.Children.Add(tools);
+    var caption=Ink(WorkView.L("内置表情","Built-in stickers")+"  ·  "+items.Length,17,"ink",true);
+    caption.VerticalAlignment=VerticalAlignment.Center;title.Children.Add(caption);canvas.Children.Add(title);
+    if(selected==null){
+        canvas.Children.Add(Ink(WorkView.L("在「导入与管理」中恢复 MIU 默认表情。","Restore MIU defaults in Import & manage."),14,"secondary"));
+        StickerHistory();return;
+    }
+    var content=new Grid();
+    content.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1,GridUnitType.Star)});
+    content.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1,GridUnitType.Auto)});
+    var gallery=new System.Windows.Controls.Primitives.UniformGrid{Columns=4,VerticalAlignment=VerticalAlignment.Top,Margin=new Thickness(-4,0,18,0)};
+    var details=new StackPanel{Width=242,Margin=new Thickness(18,0,0,0)};
+    var split=new Border{Child=details,BorderThickness=new Thickness(1,0,0,0),VerticalAlignment=VerticalAlignment.Stretch};
+    split.SetResourceReference(Border.BorderBrushProperty,"separator");
+    Grid.SetColumn(split,1);content.Children.Add(gallery);content.Children.Add(split);canvas.Children.Add(content);
+    var cells=new List<Button>();
+    void SelectSticker(string id){
+        selected=e.Stickers.Get(id);
+        selectedBuiltin=id;
+        foreach(var tile in cells){
+            bool active=Equals(tile.Tag,id);
+            if(active){tile.SetResourceReference(BackgroundProperty,"tint");tile.SetResourceReference(BorderBrushProperty,"brand");}
+            else {tile.ClearValue(BackgroundProperty);tile.ClearValue(BorderBrushProperty);}
+        }
+        string name=Words.T(selected.Name);
+        details.Children.Clear();
+        var player=new StickerPlayer(e.Stickers,id,190);
+        var replay=WorkView.Command(WorkView.L("重播","Replay"),"\uE72C",player.Replay);
+        details.Children.Add(new PreviewStage(player,201));
+        var header=new DockPanel{Margin=new Thickness(0,9,0,2)};
+        var star=WorkView.Command(Words.T(selected.Favorite?"取消收藏":"收藏"),selected.Favorite?"\uE735":"\uE734",()=>{
+            try{e.Stickers.Favorite(id,!selected.Favorite);SelectSticker(id);}
+            catch(Exception ex){Error(ex);}
+        },"auxBtn",true);
+        DockPanel.SetDock(star,Dock.Right);header.Children.Add(star);
+        var label=WorkView.Text(name,17);label.VerticalAlignment=VerticalAlignment.Center;label.ToolTip=name;header.Children.Add(label);
+        details.Children.Add(header);
+        var actions=new DockPanel{Margin=new Thickness(-2,6,-2,0)};
+        DockPanel.SetDock(replay,Dock.Left);actions.Children.Add(replay);
+        actions.Children.Add(WorkView.Command(WorkView.L("导出表情…","Export…"),"\uE74E",()=>new StickerExportDialog(this,e.Stickers,selected).ShowDialog(),"primaryBtn"));
+        details.Children.Add(actions);
+        var note=WorkView.Text(s.Appearance.Plan.Enabled?WorkView.L("导出使用当前外观，可单独调整镜头、帧率和时长。","Exports use your current look. Set the camera, frame rate and duration separately."):
+             WorkView.L("实时 3D 已关闭。当前为静态预览，导出时会单独启用显卡。","Real-time 3D is off. Previews are still. Export uses the GPU separately."),13,"muted",true);
+        note.Margin=new Thickness(0,13,0,9);note.LineHeight=20;details.Children.Add(note);
+        details.Children.Add(LinkR("外观工作室",()=>OpenStudio()));
+    }
+    double thumb=ActualHeight<690?72:82;
+    foreach(var item in items){
+        var stack=new StackPanel();
+        stack.Children.Add(new StickerPlayer(e.Stickers,item.Id,thumb));
+        var label=WorkView.Text(Words.T(item.Name),13);label.HorizontalAlignment=HorizontalAlignment.Center;
+        stack.Children.Add(label);
+        var tile=new Button{Content=stack,Tag=item.Id,Margin=new Thickness(4,2,4,2),Padding=new Thickness(2,0,2,5),ToolTip=label.Text};
+        tile.SetResourceReference(StyleProperty,"auxBtn");
+        AutomationProperties.SetName(tile,WorkView.L("预览","Preview ")+label.Text);
+        tile.Click+=(_,_)=>SelectSticker(item.Id);
+        gallery.Children.Add(tile);cells.Add(tile);
+    }
+    SelectSticker(selected.Id);
+    StickerHistory();
+ }
  void CarePage328(){var care=e.Care;var c=care.Copy();body=SegmentR(canvas,"主动陪伴","MIU 可以在没有新消息时发起问候。关闭后立即停止后续调度。");var enabled=new CheckBox{Content=Words.T("开启主动陪伴"),IsChecked=care.Enabled};body.Children.Add(enabled);enabled.Click+=(o,k)=>{care.SetEnabled(enabled.IsChecked==true);Note(care.Enabled?"陪伴调度已开启":"陪伴已关闭");};var summary=Ink("",13,"brand",true);body.Children.Add(summary);var nav=Tools();var edit=Btn("编辑本地文案库",()=>CareLibrary328());nav.Children.Add(edit);nav.Children.Add(Btn("人格与称呼",()=>Select("人格调节")));nav.Children.Add(Btn("表情收藏",()=>StickerPicker.Manage(e)));nav.Children.Add(Btn("声音设置",()=>Select("声音")));
  body=SegmentR(canvas,"互动频率");string[] limitModes={"3 次","5 次","8 次","12 次","20 次","自定义","不限制"};string which=c.DailyLimitMode=="unlimited"?"不限制":c.DailyLimitMode=="custom"?"自定义":c.DailyGreetingLimit+" 次";var limit=Choice("每日主动问候",limitModes,which);var frequencyPanel=body;Func<int,UIElement[]> NewRows=start=>frequencyPanel.Children.Cast<UIElement>().Skip(start).ToArray();int first=body.Children.Count;var custom=Field("自定义次数（正整数）",(c.DailyGreetingLimit??30).ToString());var customRows=NewRows(first);void VisibleRows(UIElement[] rows,bool show){foreach(var r in rows)r.Visibility=show?Visibility.Visible:Visibility.Collapsed;}void SetCustom()=>VisibleRows(customRows,limit.SelectedIndex==5);limit.SelectionChanged+=(o,k)=>SetCustom();SetCustom();var timing=Choice("触发方式",new[]{"固定","随机","智能场景","仅任务事件"},c.Timing);first=body.Children.Count;var mins=Choice("固定 / 智能空闲间隔",new[]{"5","10","15","30","45","60","90","120","自定义"},new[]{5,10,15,30,45,60,90,120}.Contains(c.Minutes)?c.Minutes.ToString():"自定义");var presetRows=NewRows(first);first=body.Children.Count;var mcustom=Field("自定义间隔（分钟）",c.Minutes.ToString());var minuteRows=NewRows(first);first=body.Children.Count;var min=Field("随机最短间隔（分钟）",c.MinMinutes.ToString());var max=Field("随机最长间隔（分钟）",c.MaxMinutes.ToString());var randomRows=NewRows(first);void TimingRows(){bool fixedMode=timing.SelectedIndex==0||timing.SelectedIndex==2;VisibleRows(presetRows,fixedMode);VisibleRows(minuteRows,fixedMode&&mins.SelectedIndex==8);VisibleRows(randomRows,timing.SelectedIndex==1);}timing.SelectionChanged+=(o,k)=>TimingRows();mins.SelectionChanged+=(o,k)=>TimingRows();TimingRows();var cool=Field("最小冷却（分钟）",c.MinCooldown.ToString());var back=Flag("上一条未获回复时延长间隔",c.Backoff);var tasks=Flag("允许真实 Codex 任务结束与失败通知",c.AllowTasks);
  body=SegmentR(canvas,"投递与语音");var delivery=Choice("保存与展示",new[]{"保存到会话","仅临时气泡","仅语音"},c.Delivery);var bubble=Flag("显示不抢焦点的快捷回复浮层",c.Bubble);var voice=Flag("启用本机主动语音",c.Voice);var seconds=Field("浮层显示秒数",c.BubbleSeconds.ToString());var spoken=Field("每日主动语音次数（0 不限）",c.VoiceLimit.ToString());body=SegmentR(canvas,"勿扰与专注");var quiet=Flag("使用勿扰时段",c.Quiet);var begin=Field("开始时间 HH:mm",c.QuietFrom);var end=Field("结束时间 HH:mm",c.QuietTo);var fs=Flag("全屏、演示或系统抑制通知时暂停",c.Fullscreen);var meeting=Flag("会议模式 · 手动",c.Meeting);var focus=Flag("工作专注 · 手动",c.Focus);var until=Field("暂停至本地时间",DateTime.Now.AddHours(1).ToString("yyyy-MM-dd HH:mm"));Buttons(("暂停 15 分钟",()=>care.Pause(DateTimeOffset.Now.AddMinutes(15))),("30 分钟",()=>care.Pause(DateTimeOffset.Now.AddMinutes(30))),("1 小时",()=>care.Pause(DateTimeOffset.Now.AddHours(1))),("今天不再问候",()=>care.Pause(DateTimeOffset.Now.Date.AddDays(1))),("暂停至…",()=>{if(!DateTimeOffset.TryParse(until.Text,out var t)||t<=DateTimeOffset.Now)throw new ArgumentException("请选择未来的本地时间");care.Pause(t);}),("结束暂停",()=>care.Pause(DateTimeOffset.MinValue)));

@@ -25,6 +25,9 @@ class ReleaseTests(unittest.TestCase):
         files=r['source_files'](ROOT)
         ui='ConversationV4.cs MarkdownV4.cs RenaissanceDialog.cs RenaissanceSettings.cs RenaissanceShell.cs WorkspaceRenaissance.cs RoleRenaissance.cs ActivityRenaissance.cs design-tokens.json'.split()
         for n in [*('src/UI/'+f for f in ui),'src/Tests/RenaissanceQA.cs','src/Tests/ChatRenderV4Checks.cs']:self.assertIn(n,files)
+        self.assertFalse({'assets/character/atlas.png','assets/character/hd-frames.zip','src/UI/expressions.png'} & set(files))
+        self.assertEqual(len([n for n in r['MEDIA'] if n.startswith('assets/appearance/rest/')]),16)
+        self.assertTrue({'installer/Pearl.bin','src/Appearance/Studio.xaml','assets/appearance/Studio.ibl','assets/webp/MIU.WebP.dll'}<=files.keys())
         self.assertFalse(any(n.startswith(('release/','backups/')) for n in files))
         self.assertEqual(r['digest'](files[r['ICON']]),r['ICON_SHA'])
         for n,h in r['NATIVE_HASHES'].items():self.assertEqual(r['digest'](files[r['PET']+n]),h)
@@ -41,11 +44,11 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaises(ValueError):r['evidence'](self.qa,ident)
     def full_fixture(self):
         # No live profile. Nonempty synthetic records also distinguish this from a clean baseline.
-        files={n:('synthetic:'+n).encode() for n in r['MEDIA']+r['CONFIG']+['db/memory.db','db/chat-history.db','config/settings.json']}
+        files={n:('synthetic:'+n).encode() for n in r['CONFIG']+['db/memory.db','db/chat-history.db','config/settings.json']}
         obj=b'fixture attachment';h=hashlib.sha256(obj).hexdigest();files['payload/originals/'+h.upper()+'.txt']=obj
         files['stickers/registry.json']=b'{"Version":1,"Items":[]}'
-        files['manifest.json']=json.dumps(dict(app='MIU AI PET',version='0.8.2',schema=1,database=1,resources='MIU-V2-HD',kind='完整',files=list(files))).encode()
-        files['backup-version.json']=b'{"software":"0.8.2","database":1,"format":1}'
+        files['manifest.json']=json.dumps(dict(app='MIU AI PET',version='0.9.0',schema=1,database=1,resources='MIU-V3-RT',kind='完整',files=list(files))).encode()
+        files['backup-version.json']=b'{"software":"0.9.0","database":1,"format":1}'
         files['checksums.sha256']='\n'.join(hashlib.sha256(b).hexdigest()+'  '+n for n,b in files.items() if n not in ('manifest.json','backup-version.json')).encode()
         zpath=self.t/'owner.zip'
         with zipfile.ZipFile(zpath,'x') as z:
@@ -109,10 +112,12 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn('!insertmacro StartWindow install',wizard)
         self.assertIn('!insertmacro StartWindow remove',wizard)
         self.assertIn('StrCpy $Login 1',wizard)
-        self.assertIn('${If} $9 == 0',wizard)
-        self.assertIn(r'WriteRegStr HKCU "${RUNKEY}" "EVEING.MIU.AIPet"',wizard)
+        transaction=(ROOT/'installer/Installation.cs').read_text('utf-8-sig')
+        self.assertIn('!insertmacro Transaction prepare',wizard)
+        self.assertIn('!insertmacro Transaction commit',wizard)
+        self.assertIn('Set(RunKey,Name,',transaction)
         self.assertIn(r"""Exec '"$INSTDIR\app\MIU-AI-PET.exe"'""",wizard)
-        self.assertIn(r'MIU-AI-PET.exe$\" --login',wizard)
+        self.assertIn('Quote(exe)+" --login"',transaction)
         p=self.payload/'fixture.txt';p.write_text('compile-only test');out=self.t/'fixture-only.exe'
         r['compile_setup'](ROOT,{'fixture.txt':p,r['ICON']:ROOT/r['ICON']},NSIS,self.t,out)
         self.assertEqual(out.read_bytes()[:2],b'MZ');self.assertFalse((self.t/r['SETUP']).exists())

@@ -22,7 +22,7 @@ static class StorageMedia326
         if(t=="miu_chunks326")d.Query(Exists(d,"miu_media326")?$"delete from {t} where not exists(select 1 from miu_media326 m where m.id={t}.asset and m.sid={q})":"delete from "+t);
         else d.Query($"delete from {t} where sid is not {q}");}
         if(Exists(d,"miu_prompts326")&&d.Query("select 1 from miu_prompts326 p where coalesce(previous,'')<>'' and not exists(select 1 from miu_prompts326 a where a.id=p.previous) limit 1").Count!=0)throw new IOException("该提示词版本引用其他会话，请备份全部聊天以保留关联");
-        if(Exists(d,"miu_chat_view"))d.Query($"delete from miu_chat_view where key not in ('title:'||{q},'pin:'||{q}) and not(key='active' and value={q}) and not exists(select 1 from msgs m where m.sid={q} and key in ('star:'||{Books.MarkerJoin},'cut:'||{Books.MarkerJoin}))");
+        if(Exists(d,"miu_chat_view"))d.Query($"delete from miu_chat_view where key not in ('title:'||{q},'pin:'||{q}) and not(key='active' and value={q}) and not exists(select 1 from msgs m where m.sid={q} and key in ('star:'||{Books.MarkerJoin},'cut:'||{Books.MarkerJoin},'look:'||{Books.MarkerJoin}))");
         if(Exists(d,"miu_inspector_num326"))d.Query("delete from miu_inspector_num326 where sid is not "+q);
         d.Query("delete from msgs where sid is not "+q);d.Query("delete from budget");}
     internal static void Portable(Db d){if(Exists(d,"miu_chat_view"))d.Query("delete from miu_chat_view where substr(key,1,6)='draft:'");if(Exists(d,"miu_media326"))d.Query("update miu_media326 set path='',copied=0,state='"+Relocate+"'");
@@ -63,7 +63,7 @@ static class StorageMedia326
             d.Query("insert into main.msgs(sid,role,body,at) select i.sid,i.role,i.body,i.at from inc.msgs i where not exists(select 1 from main.msgs m where i.sid is m.sid and i.role is m.role and i.at is m.at and i.body is m.body)");
             if(Exists(d,"miu_chat_view","inc")&&Exists(d,"miu_chat_view"))
                 d.Query($@"insert or ignore into main.miu_chat_view(key,value) select v.key,v.value from inc.miu_chat_view v
-                    where exists(select 1 from inc.msgs m where v.key in ('title:'||m.sid,'pin:'||m.sid,'star:'||{Books.MarkerJoin},'cut:'||{Books.MarkerJoin}))");
+                    where exists(select 1 from inc.msgs m where v.key in ('title:'||m.sid,'pin:'||m.sid,'star:'||{Books.MarkerJoin},'cut:'||{Books.MarkerJoin},'look:'||{Books.MarkerJoin}))");
             if(Exists(d,"miu_inspector_num326","inc")){
                 InspectorIndex326.LedgerTable(d);
                 d.Query(@"insert into main.miu_inspector_num326(sid,kind,high) select sid,kind,high from inc.miu_inspector_num326 where high>0

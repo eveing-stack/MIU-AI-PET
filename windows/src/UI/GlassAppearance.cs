@@ -17,7 +17,7 @@ sealed partial class Desk {
         try{light=Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize","AppsUseLightTheme",1) as int? ?? 1;}
         catch(Exception ex) when(ex is System.IO.IOException or UnauthorizedAccessException){}
         dark=ResolveDark(s.Get("theme"),light);
-        Material.Dark=dark;BubbleMotion.Reduced=s.Bool("reduceMotion");
+        Material.Dark=dark;BubbleMotion.Reduced=s.Bool("reduceMotion");s.UpdatePlan();
     }
     IntPtr ThemeMessage(IntPtr hwnd,int msg,IntPtr w,IntPtr l,ref bool handled){
         if(msg==0x24&&l!=IntPtr.Zero){FitMonitor(hwnd,l);handled=true;return IntPtr.Zero;}
@@ -27,7 +27,12 @@ sealed partial class Desk {
         return IntPtr.Zero;
     }
     void Appearance(){
-        body=SegmentR(canvas,"外观");
+        body=SegmentR(canvas,WorkView.L("伙伴外观","Companion appearance"));
+        var actions=new WrapPanel();body.Children.Add(actions);
+        actions.Children.Add(Btn("外观工作室",()=>OpenStudio()));
+        actions.Children.Add(LinkR("渲染与画质",()=>Select("渲染与画质")));
+        RuleR(canvas);
+        body=SegmentR(canvas,WorkView.L("界面主题","Interface theme"));
         var themes=new[]{"浅色","深色","跟随系统"};
         var row=new Grid{Margin=new Thickness(0,4,0,18),MaxWidth=620,HorizontalAlignment=HorizontalAlignment.Left};
         body.Children.Add(row);

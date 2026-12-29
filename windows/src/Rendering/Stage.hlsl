@@ -149,29 +149,11 @@ float3 cabin(float3 ro,float3 ray,float t,bool reflection){
     }
     return color;
 }
-float4 subject(float2 uv,float3 dir){
-    if(abs(uv.x)>1.12)return 0;
-    float4 col=0;
-    [loop]for(int i=0;i<4;i++){
-        float2 sub=rotate(float2(.69,.24),i*1.57079633)*1.17/sceneHeight;
-        col+=trace(uv+sub,dir)*.25;
-    }
-    return col;
-}
-float3 floorColor(float3 ro,float3 ray,float dist){
+float3 floorColor(float3 ro,float3 ray,float dist,float4 cat){
     float3 p=ro+ray*dist;
     float3 mirror=reflect(ray,float3(0,1,0));
     float3 reflected=cabin(p,mirror,windowHit(p,mirror),true);
-    float2 projected=p.xy-p.z*mirror.xy/mirror.z;
-    if(p.z>0&&projected.y>-.96&&abs(projected.x)<1.02){
-        float4 cat=0;
-        float shift=hash(floor(p.xz*sceneHeight))*6.283185;
-        [loop]for(int i=0;i<12;i++){
-            float2 offset=rotate(float2(.0125,0),shift+i*2.39996)*sqrt((float)i);
-            cat+=trace(projected+offset,mirror)/12;
-        }
-        reflected=lerp(reflected,cat.rgb/max(.01,cat.a),cat.a*.82);
-    }
+    reflected=lerp(reflected,cat.rgb/max(.01,cat.a),cat.a*.82);
     float f=pow(1-saturate(-ray.y),4);
     float3 surface=tint(float3(.717,.813,.984),float3(.053,.106,.245));
     float r=length(p.xz);
@@ -201,13 +183,28 @@ void main(uint3 id:SV_DispatchThreadID){
     float3 up=cross(right,forward);
     float3 dir=normalize(3.68*forward+plane.x*right+plane.y*up);
     float2 uv=ro.xy-ro.z*dir.xy/dir.z;
-    float4 pet=subject(uv,dir);
+    float wall=windowHit(ro,dir);
+    float edge=ro.y+wall*dir.y-deck;
+    float aa=wall*.34/sceneHeight;
+    float distance=(deck-ro.y)/min(-.0001,dir.y);
+    float3 p=ro+dir*distance,mirror=reflect(dir,float3(0,1,0));
+    float2 projected=p.xy-p.z*mirror.xy/mirror.z;
+    int count=abs(uv.x)>1.12?0:(int)Model::samples;
+    int reflections=edge<aa&&p.z>0&&projected.y>-.96&&abs(projected.x)<1.02?(int)min(10,Model::samples+2):0;
+    float phase=hash(floor(p.xz*sceneHeight))*6.283185;
+    float4 pet=0,cat=0;
+    // Primary rays and rough floor reflections use a single actor shader.
+    [loop]for(int i=0;i<count+reflections;i++){
+        bool reflection=i>=count;
+        float2 jitter=rotate(float2(.0125,0),phase+(i-count)*2.39996)*sqrt(max(0.,i-count));
+        float2 sub=rotate(float2(.78,0),i*2.39996)*sqrt((i+.5)/max(1,count))*1.17/sceneHeight;
+        float4 c=trace(reflection?projected+jitter:uv+sub,reflection?mirror:dir);
+        if(reflection)cat+=c/max(1,reflections);
+        else pet+=c/max(1,count);
+    }
     float3 bg=0;
     if(pet.a<1){
-        float wall=windowHit(ro,dir);
-        float edge=ro.y+wall*dir.y-deck;
-        float aa=wall*.34/sceneHeight;
-        if(edge<aa)bg=floorColor(ro,dir,(deck-ro.y)/dir.y);
+        if(edge<aa)bg=floorColor(ro,dir,distance,cat);
         if(edge>-aa)bg=lerp(bg,cabin(ro,dir,wall,false),smoothstep(-aa,aa,edge));
     }
     // Gentle shoulder for sunlit glass and highlights, in display space.

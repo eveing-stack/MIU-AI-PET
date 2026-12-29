@@ -13,14 +13,14 @@ $src=(Resolve-Path "$PSScriptRoot/../src/Rendering").Path
 $temp=New-Item -ItemType Directory (Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid()))
 Push-Location $temp.FullName
 try{
-    & $fxc.FullName /nologo /O3 /T cs_5_0 /E main /Fh miu_shader.h /Vn miu "$src/Pet.hlsl"
     & $fxc.FullName /nologo /O3 /T cs_5_0 /E main /Fh miu_stage.h /Vn cabinCS "$src/Stage.hlsl"
     & $fxc.FullName /nologo /O3 /T ps_5_0 /E topography /Fh miu_relief.h /Vn reliefPS "$src/Welcome.hlsl"
     & $fxc.FullName /nologo /O3 /T ps_5_0 /E environment /Fh miu_lake.h /Vn lakePS "$src/Welcome.hlsl"
     & $fxc.FullName /nologo /O3 /T ps_5_0 /E film /Fh miu_welcome.h /Vn welcomePS "$src/Welcome.hlsl"
-    & $fxc.FullName /nologo /O3 /T vs_5_0 /E vertex /D PET_DESKTOP /Fh miu_vs.h /Vn petVS "$src/Pet.hlsl"
-    & $fxc.FullName /nologo /O3 /T ps_5_0 /E pixel /D PET_DESKTOP /Fh miu_ps.h /Vn petPS "$src/Pet.hlsl"
-    & "$vc\bin\Hostx64\x64\cl.exe" /nologo /W4 /MT /O2 /EHsc /LD /I. "/I$vc\include" "/I$sdk\Include\$v\ucrt" "/I$sdk\Include\$v\um" "/I$sdk\Include\$v\shared" "/I$sdk\Include\$v\winrt" "$src\Renderer.cpp" "$src\Welcome.cpp" d3d9.lib d3d11.lib dcomp.lib /link "/LIBPATH:$vc\lib\x64" "/LIBPATH:$sdk\Lib\$v\ucrt\x64" "/LIBPATH:$sdk\Lib\$v\um\x64" /OUT:MIU.Renderer.dll
+    & $fxc.FullName /nologo /O3 /T vs_5_0 /E VS /Fh miu_vs.h /Vn petVS "$src/Cat.hlsl"
+    & $fxc.FullName /nologo /O3 /T ps_5_0 /E PS /Fh miu_ps.h /Vn petPS "$src/Cat.hlsl"
+    & $fxc.FullName /nologo /O3 /T ps_5_0 /E resolve /Fh resolve.h /Vn resolvePS "$src/Resolve.hlsl"
+    & "$vc\bin\Hostx64\x64\cl.exe" /nologo /W4 /utf-8 /MT /O2 /EHsc /LD /I. "/I$vc\include" "/I$sdk\Include\$v\ucrt" "/I$sdk\Include\$v\um" "/I$sdk\Include\$v\shared" "/I$sdk\Include\$v\winrt" "$src\Renderer.cpp" "$src\Welcome.cpp" "$src\Optics.cpp" user32.lib dxgi.lib d3d9.lib d3d11.lib dcomp.lib /link "/LIBPATH:$vc\lib\x64" "/LIBPATH:$sdk\Lib\$v\ucrt\x64" "/LIBPATH:$sdk\Lib\$v\um\x64" /OUT:MIU.Renderer.dll
     Copy-Item -LiteralPath MIU.Renderer.dll -Destination $src -Force
 }finally{
     Pop-Location

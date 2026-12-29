@@ -2,8 +2,8 @@ using System;using System.Linq;using System.Text;using System.Windows;using Syst
 namespace Miu;
 internal sealed class MessageReader:RichTextBox {
  readonly Action<string> openLink;
- readonly StickerEngine stickers; int richViews; readonly Action<string> copy;string raw="";bool live;static readonly FontFamily Mono=new("Cascadia Mono, Consolas, Microsoft YaHei UI");
- internal MessageReader(string text,Action<string> copier,bool markdown=true,bool streaming=false,StickerEngine stickers=null,Action<string> openLink=null){this.openLink=openLink;this.stickers=stickers;copy=copier;live=streaming;IsReadOnly=true;
+ readonly string snapshot;readonly StickerEngine stickers; int richViews; readonly Action<string> copy;string raw="";bool live;static readonly FontFamily Mono=new("Cascadia Mono, Consolas, Microsoft YaHei UI");
+ internal MessageReader(string text,Action<string> copier,bool markdown=true,bool streaming=false,StickerEngine stickers=null,Action<string> openLink=null,string snapshot=null){this.snapshot=snapshot;this.openLink=openLink;this.stickers=stickers;copy=copier;live=streaming;IsReadOnly=true;
  // WPF undo tries to serialize embedded players when a live reply is replaced.
  IsUndoEnabled=false;IsDocumentEnabled=true;IsReadOnlyCaretVisible=false;AcceptsReturn=false;AcceptsTab=false;FocusVisualStyle=null;Cursor=Cursors.IBeam;Padding=new Thickness(0);BorderThickness=new Thickness(0);Background=Brushes.Transparent;VerticalScrollBarVisibility=HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled;HorizontalContentAlignment=HorizontalAlignment.Stretch;VerticalContentAlignment=VerticalAlignment.Top;FontFamily=new FontFamily("Segoe UI Variable Text, Microsoft YaHei UI, Segoe UI");FontSize=14;SetResourceReference(ForegroundProperty,"ink");AutomationProperties.SetName(this,Words.T("可选择的消息正文"));var fd=new FlowDocument{PagePadding=new Thickness(0),FontFamily=FontFamily,FontSize=FontSize,LineHeight=21,TextAlignment=TextAlignment.Left};fd.SetResourceReference(FlowDocument.ForegroundProperty,"ink");Document=fd;
  var menu=Material.Flyout(null,226);
@@ -95,7 +95,7 @@ internal sealed class MessageReader:RichTextBox {
  void InlineText(Paragraph para,string text){
     int i=0;
     foreach(System.Text.RegularExpressions.Match m in Formatting.Matches(text)){
-        if(m.Index>i)StickerMessage.Add(para,text[i..m.Index],stickers,ref richViews);
+        if(m.Index>i)StickerMessage.Add(para,text[i..m.Index],stickers,ref richViews,snapshot);
         if(m.Value[0]=='`')para.Inlines.Add(new Run(m.Value[1..^1]){FontFamily=Mono});
         else if(m.Value[0]=='*')para.Inlines.Add(new Bold(new Run(m.Value[2..^2])));
         else if(openLink!=null&&(m.Index==0||text[m.Index-1]!='!')&&
@@ -107,9 +107,9 @@ internal sealed class MessageReader:RichTextBox {
         }else para.Inlines.Add(new Run(m.Value));
         i=m.Index+m.Length;
     }
-    if(i<text.Length)StickerMessage.Add(para,text[i..],stickers,ref richViews);
+    if(i<text.Length)StickerMessage.Add(para,text[i..],stickers,ref richViews,snapshot);
  }
- Paragraph P(string t,bool style=true){var p=new Paragraph{Margin=new Thickness(0,2,0,4)};if(style)InlineText(p,t);else StickerMessage.Add(p,t,stickers,ref richViews);return p;}
+ Paragraph P(string t,bool style=true){var p=new Paragraph{Margin=new Thickness(0,2,0,4)};if(style)InlineText(p,t);else StickerMessage.Add(p,t,stickers,ref richViews,snapshot);return p;}
  void Render(MarkdownV4.Block block){
     if(block.Kind=="table"){
         var table=new Table{CellSpacing=0,Margin=new Thickness(0,3,0,6)};for(int i=0;i<block.Rows[0].Length;i++)table.Columns.Add(new TableColumn());var rg=new TableRowGroup();table.RowGroups.Add(rg);for(int i=0;i<block.Rows.Count;i++){var row=new TableRow();foreach(var cell in block.Rows[i].Take(block.Rows[0].Length)){var c=new TableCell(P(cell)){Padding=new Thickness(3),BorderThickness=new Thickness(0,0,0,1)};c.SetResourceReference(TableCell.BorderBrushProperty,"hair");if(i==0)c.FontWeight=FontWeights.SemiBold;row.Cells.Add(c);}rg.Rows.Add(row);}Document.Blocks.Add(table);return;

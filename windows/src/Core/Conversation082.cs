@@ -54,6 +54,7 @@ sealed partial class Books
         db.Query("begin immediate");
         try{
             db.Query($"insert into msgs(sid,role,body,at) values({Db.Q(Session)},'assistant',{Db.Q(U.Safe(text))},{Db.Q(at)})");
+            RecordLook(db,"assistant",at,text);
             db.Query($"insert into miu_chat_view(key,value) values({Db.Q("cut:"+Session+":assistant:"+at)},'1')");
             db.Query("commit");
         }catch{db.Query("rollback");throw;}

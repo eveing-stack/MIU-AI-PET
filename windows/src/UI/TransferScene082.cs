@@ -23,8 +23,8 @@ sealed class TransferScene082 : Viewbox
     internal double Progress { set{amount=Clamp(value,0,1);if(!BubbleMotion.Enabled)Move();} }
     internal void Complete(){amount=1;finished=elapsed;Move();}
 
-    internal TransferScene082(Image portrait,bool import,bool small,int target){
-        incoming=import;compact=small;fps=Clamp(target,24,160);
+    internal TransferScene082(Image portrait,bool import,bool small,int target,MiuStudio.LookBook library=null){
+        incoming=import;compact=small;fps=Clamp(target,24,240);
         var scene=new Grid{Width=600,Height=176,ClipToBounds=true};
         IsHitTestVisible=false;Stretch=Stretch.Uniform;Child=scene;
         var viewport=new Viewport3D{Camera=new PerspectiveCamera(new Point3D(0,0,850),new(0,0,-1),new(0,1,0),38.88)};
@@ -64,9 +64,9 @@ sealed class TransferScene082 : Viewbox
         pet=portrait;pet.Height=pet.Width=154;pet.HorizontalAlignment=HorizontalAlignment.Left;
         pet.Margin=new Thickness(39,0,0,9);scene.Children.Add(pet);
         Move();
-        if(!small){
+        if(library?.Plan.Enabled!=false){
             Loaded+=(_,_)=>{
-                live=new RealtimePet();Draw(.018);
+                live=new RealtimePet(false,library);Draw(.018);
                 if(BubbleMotion.Enabled)CompositionTarget.Rendering+=Render;
             };
             Unloaded+=(_,_)=>{CompositionTarget.Rendering-=Render;live?.Dispose();live=null;};
@@ -97,7 +97,7 @@ sealed class TransferScene082 : Viewbox
         }
     }
     void Render(object sender,EventArgs args){
-        if(!IsVisible||Window.GetWindow(this)?.WindowState==WindowState.Minimized)return;
+        if(!IsVisible||DisplayPower.Paused||Window.GetWindow(this)?.WindowState==WindowState.Minimized)return;
         double now=((RenderingEventArgs)args).RenderingTime.TotalSeconds;
         if(now<next-.0005)return;
         var dt=last==0?.016:Clamp(now-last,0,.066);

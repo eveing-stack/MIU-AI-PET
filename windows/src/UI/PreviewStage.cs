@@ -107,7 +107,7 @@ sealed class CloudView : Grid {
         }
         if(renderer!=null)return;
         fallback.Visibility=Visibility.Visible;
-        renderer=new RealtimePet(true);
+        renderer=new RealtimePet(true,e.S.Appearance);
         night=Material.Dark?1:0;
         if(renderer.Ready)CompositionTarget.Rendering+=Render;
     }
@@ -120,11 +120,11 @@ sealed class CloudView : Grid {
         last=next=sample=frames=0;Fps=0;
     }
     void Render(object sender,EventArgs args){
-        if(renderer==null||ActualWidth<48||ActualHeight<48)return;
+        if(renderer==null||ActualWidth<48||ActualHeight<48||DisplayPower.Paused)return;
         double now=((RenderingEventArgs)args).RenderingTime.TotalSeconds;
         bool motion=BubbleMotion.Enabled;
         if(now+.0005<next)return;
-        double period=1d/(motion?Math.Clamp(e.S.Int("fps",144),15,160):10);
+        double period=1d/(motion?e.S.TargetHz(e.Pet.DisplayHz):10);
         next=Math.Max(now+.25*period,next+period);
         double dt=last==0?1d/60:Math.Clamp(now-last,0,.1);
         last=now;
@@ -133,9 +133,9 @@ sealed class CloudView : Grid {
         night+=((Material.Dark?1:0)-night)*ease;
         if(motion)time+=dt;
         var dpi=VisualTreeHelper.GetDpi(this);
-        double scale=Math.Min(1.5*dpi.DpiScaleX,6144/ActualWidth);
+        double scale=Math.Min(e.S.Appearance.Plan.Scale*dpi.DpiScaleX,6144/ActualWidth);
         int w=(int)Math.Round(ActualWidth*scale),h=(int)Math.Round(ActualHeight*scale);
-        var actor=e.Pet.MotionSource;
+        var actor=previewUntil>Environment.TickCount64?null:e.Pet.MotionSource;
         if(actor==null){
             double remaining=(previewUntil-Environment.TickCount64)*.001;
             renderer.Motion(remaining>0?preview:"Idle",remaining>0?3.5-remaining:time,dt,

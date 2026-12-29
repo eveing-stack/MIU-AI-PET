@@ -2,8 +2,9 @@ namespace Miu {
 using System;
 using static System.Math;
 
-// Phase drives both the in-chat renderer and the packaged compatibility animation.
+// A normalized phase drives chat, personal previews and offline export.
 internal static class StickerMotion {
+    internal const int Version=1;
     internal static double Duration(string id)=>id switch {
         "idle"=>4,"deep-idle" or "sleep"=>6,"thinking" or "coding" or "failed" or "waiting"=>3,
         "success"=>2.5,"surprised" or "wink"=>1.5,_=>2

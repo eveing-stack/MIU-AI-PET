@@ -147,6 +147,9 @@ sealed partial class Desk
         if(info.HasMemory)entries.Add(L($"{info.Memories} 条记忆（{info.Locked} 条锁定）",$"{Units(info.Memories,"memory","memories")} ({info.Locked} locked)"));
         if(info.HasHistory)entries.Add(L($"{info.Sessions} 段对话，{info.Messages} 条消息，{info.Attachments} 个附件",$"{Units(info.Sessions,"chat")}, {Units(info.Messages,"message")}, {Units(info.Attachments,"file")}"));
         if(info.Stickers>0||info.Outputs>0)entries.Add(L($"{info.Stickers} 个自定义表情，{info.Outputs} 个生成文件",$"{Units(info.Stickers,"custom sticker")}, {Units(info.Outputs,"creation")}"));
+        if(info.HasAppearance||info.LookVersions>0)entries.Add(L($"外观方案 {info.Looks} · 环境光 {info.Maps} · 历史外观 {info.LookVersions}",
+            $"Looks {info.Looks} · Environments {info.Maps} · Saved versions {info.LookVersions}"));
+        if(info.MissingLooks>0)entries.Add(L($"缺少 {info.MissingLooks} 个外观或灯光资源，将使用内置替代。",$"{info.MissingLooks} unavailable looks or maps will use built-in substitutes."));
         if(info.Persona!=null)entries.Add(L("人设   ","Character   ")+Data.Short(info.Persona,58));
         if(info.HasSettings)entries.Add(string.IsNullOrEmpty(info.Endpoint)?L("包含设置","Includes preferences"):L("模型地址    ","Model URL    ")+Data.Short(info.Endpoint,105));
         if(entries.Count==0)entries.Add(Kind082(info.Kind));
@@ -200,12 +203,13 @@ sealed partial class Desk
     async Task ApplyTransfer082(string file,TransferReport082 info,bool memories,bool overwrite){
         await Transfer082(true,L("正在导入","Importing"),(ct,m)=>e.Vault.Restore(file,memories?"记忆":"完整",overwrite,ct,null,
             memories?StoragePayload.None:Vault.Everything082,m,null,info.Identity),()=>{
-            s.Reload();
             if(!memories){
+                s.Reload();
                 if(info.HasHistory){
                     conversationDrafts.Clear();e.Attachments.ResetSelection082();
                     e.Partial=e.LastBubbleReply="";e.Books.ReloadConversation082();
                 }
+                e.Pet.RendererPreference();Portraits.Release();
                 if(info.HasSettings){
                     e.Care?.Dispose();e.Care=new ProactiveCompanionEngine(e);
                     e.Register();BubbleMotion.Reduced=s.Bool("reduceMotion");
@@ -220,7 +224,7 @@ sealed partial class Desk
         if(!TransferReady082())return;
         FlushDraft082();
         var content=new StackPanel();
-        var scene=new TransferScene082(SlicePortrait(142),incoming,false,s.Int("fps",144)){Height=147};
+        var scene=new TransferScene082(SlicePortrait(142),incoming,false,s.TargetHz(e.Pet.DisplayHz),s.Appearance){Height=147};
         content.Children.Add(scene);
         var heading=Text(title,20,"ink",true);heading.Margin=new Thickness(0,10,0,8);content.Children.Add(heading);
         var bar=new ProgressBar{Minimum=0,Maximum=1,Height=5,BorderThickness=new Thickness(0)};

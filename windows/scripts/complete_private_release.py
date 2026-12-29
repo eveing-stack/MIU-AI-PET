@@ -32,6 +32,8 @@ def valid_extra(n):
 
     # No extraction takes place. Match canonical case, separators and object limits.
     if n in ('config/companion328.json','config/companion-state328.json','stickers/registry.json'):return True
+    if n in ('assets/character/atlas.png','assets/character/hd-frames.zip','assets/character/MIU-character-master.png','assets/animation-config.json') or n in (r['PET']+key for key in r['NATIVE_HASHES']):return True
+    if re.fullmatch(r'config/appearance/(?:looks\.json|maps/[A-F0-9]{64}\.ibl|versions/[A-F0-9]{64}\.json)',n):return True
     if n.startswith('stickers/'):return re.fullmatch(r'stickers/files/[0-9a-f]{64}\.(?:apng|png|gif|webp)',n) is not None
 
     if n.startswith('payload/originals/'):
@@ -52,7 +54,7 @@ def complete_backup(path):
 
     meta={'checksums.sha256','manifest.json','backup-version.json'}
 
-    expected=set(r['MEDIA']+r['CONFIG']+['config/settings.json','db/memory.db','db/chat-history.db'])
+    expected=set(r['CONFIG']+['config/settings.json','db/memory.db','db/chat-history.db'])
 
     with zipfile.ZipFile(path) as z:
 
@@ -70,13 +72,16 @@ def complete_backup(path):
 
         m=json.loads(z.read('manifest.json'));v=json.loads(z.read('backup-version.json'))
 
-        need(m.get('kind')=='完整' and m.get('app')=='MIU AI PET' and m.get('resources')=='MIU-V2-HD' and m.get('version') ==r['VERSION'] and m['version']==v.get('software') and all(x==1 for x in (m.get('schema'),m.get('database'),v.get('database'),v.get('format'))) and sorted(m['files'])==sorted(expected),'Backup metadata differs from supported full format')
+        need(m.get('kind')=='完整' and m.get('app')=='MIU AI PET' and m.get('resources')=='MIU-V3-RT' and m.get('version') ==r['VERSION'] and m['version']==v.get('software') and all(x==1 for x in (m.get('schema'),m.get('database'),v.get('database'),v.get('format'))) and sorted(m['files'])==sorted(expected),'Backup metadata differs from supported full format')
 
         need('stickers/registry.json' in names,'Current full backup requires a sticker registry')
         need(z.getinfo('stickers/registry.json').file_size<=256*1024,'Sticker registry too large')
         registry=json.loads(z.read('stickers/registry.json'));need(registry.get('Version')==1 and isinstance(registry.get('Items'),list) and len(registry['Items'])<=208,'Invalid sticker registry')
         images={'stickers/files/'+a['Id'][5:]+'.'+a['Extension'] for a in registry['Items'] if a['Id'].startswith('user-')}
         for n in names:
+            if n.startswith('config/appearance/maps/'):need(z.getinfo(n).file_size==1414144,'Invalid environment size')
+            if n.startswith('config/appearance/versions/'):need(z.getinfo(n).file_size<=32768,'Oversized look')
+            if n=='config/appearance/looks.json':need(z.getinfo(n).file_size<=2*1024**2,'Oversized catalog')
             if n.startswith('stickers/files/'):need(n in images and z.getinfo(n).file_size<=8*1024**2,'Unregistered or oversized sticker')
             if n in ('config/companion328.json','config/companion-state328.json'):need(z.getinfo(n).file_size<=1024**2,'Oversized companion configuration')
         checks={}

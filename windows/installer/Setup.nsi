@@ -3,15 +3,28 @@
 !include FileFunc.nsh
 !include WordFunc.nsh
 !include x64.nsh
-!define VERSION "0.8.2"
+!define VERSION "0.9.0"
 Name "MIU AI PET V${VERSION}"
 OutFile "${OUTPUT}"
-InstallDir "$LOCALAPPDATA\Programs\MIU\AI PET"
-InstallDirRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\EVEING.MIU.AIPet" "InstallLocation"
+!ifdef MIU_LAB
+ !define PRODUCT "${MIU_KEY}\Product"
+ !define RUNKEY "${MIU_KEY}\Login"
+ InstallDir "${MIU_LAB}\Apps\MIU AI PET"
+ !define INSTALL_LOCK "Local\EVEING.MIU.Sandbox.Setup.090"
+!else
+ !define PRODUCT "Software\Microsoft\Windows\CurrentVersion\Uninstall\EVEING.MIU.AIPet"
+ !define RUNKEY "Software\Microsoft\Windows\CurrentVersion\Run"
+ InstallDir "$LOCALAPPDATA\Programs\MIU\AI PET"
+ !define INSTALL_LOCK "Local\EVEING.MIU.Setup"
+!endif
+InstallDirRegKey HKCU "${PRODUCT}" "InstallLocation"
 RequestExecutionLevel user
 Icon "${ICONFILE}"
 UninstallIcon "${ICONFILE}"
 SetCompressor zlib
+!ifdef MIU_LAB
+ SetCompress off
+!endif
 VIProductVersion "${VERSION}.0"
 VIAddVersionKey /LANG=1033 "ProductName" "MIU AI PET"
 VIAddVersionKey /LANG=1033 "ProductVersion" "${VERSION}"
@@ -24,18 +37,29 @@ SilentInstall silent
 SilentUnInstall silent
 LoadLanguageFile "${NSISDIR}\Contrib\Language files\SimpChinese.nlf"
 !define WVKEY "Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
-!define PRODUCT "Software\Microsoft\Windows\CurrentVersion\Uninstall\EVEING.MIU.AIPet"
-!define MIUFILE "EVEING.MIU.AIPet.Transfer"
-!define RUNKEY "Software\Microsoft\Windows\CurrentVersion\Run"
+Var Previous
+Var InstalledVersion
+Var Target
+Var MutexHandle
+Var Status
 Var WindowProcess
 Var WebViewPresent
 Var IsUpgrade
 Var Login
 Var Native
 
-; NSIS is the sole owner of file and registry operations. The UI only submits
-; a plan after the user clicks the primary action. /S skips the UI entirely.
+; Keep the initial path separate from the target, including silent /D installs.
 !macro StartWindow mode
+ System::Call 'kernel32::CreateMutexW(p 0,i 0,w "${INSTALL_LOCK}")p.r0 ?e'
+ Pop $1
+ StrCpy $MutexHandle $0
+ ${If} $0 == 0
+ ${OrIf} $1 == 183
+  SetErrorLevel 1
+  Quit
+ ${EndIf}
+ InitPluginsDir
+ File "/oname=$PLUGINSDIR\MIU.Setup.exe" "${FRONTEND}"
  ${GetParameters} $0
  ClearErrors
  ${GetOptionsS} $0 "/S" $1
@@ -43,12 +67,10 @@ Var Native
   Return
  ${EndIf}
  ClearErrors
- InitPluginsDir
- File "/oname=$PLUGINSDIR\MIU.Setup.exe" "${FRONTEND}"
  File "/oname=$PLUGINSDIR\MIU.Renderer.dll" "${RENDERER}"
  System::Call 'kernel32::GetCurrentProcessId() i.r0'
  FileOpen $1 "$PLUGINSDIR\boot.txt" w
- FileWriteUTF16LE /BOM $1 "${mode}$\r$\n$INSTDIR$\r$\n$Login$\r$\n$WebViewPresent$\r$\n$IsUpgrade$\r$\n$0$\r$\n"
+ FileWriteUTF16LE /BOM $1 "${mode}$\r$\n$INSTDIR$\r$\n$Login$\r$\n$WebViewPresent$\r$\n$IsUpgrade$\r$\n$0$\r$\n$Previous$\r$\n$InstalledVersion$\r$\n"
  FileClose $1
  ; The pinned Unicode NSIS host is 32-bit. Retain the child handle so closing
  ; the window before confirming never starts an unattended installation.
@@ -108,11 +130,13 @@ Var Native
   System::Call 'kernel32::GetExitCodeProcess(p $WindowProcess,*i .r1)'
   System::Call 'kernel32::CloseHandle(p $WindowProcess)'
   StrCpy $WindowProcess ""
-  !if ${code} == 100
+  !ifndef MIU_LAB
+  !if "${code}" == "100"
    ${If} $1 == 42
     SetOutPath "$INSTDIR\app"
     Exec '"$INSTDIR\app\MIU-AI-PET.exe"'
    ${EndIf}
+  !endif
   !endif
  ${EndIf}
 !macroend
@@ -143,9 +167,9 @@ Function .onInit
  StrCpy $Login 1
  StrCpy $IsUpgrade 0
  StrCpy $Native 0
- ReadRegStr $7 HKCU "${PRODUCT}" "InstallLocation"
- ${If} $7 == $INSTDIR
- ${AndIf} ${FileExists} "$INSTDIR\app\MIU-AI-PET.exe"
+ ReadRegStr $Previous HKCU "${PRODUCT}" "InstallLocation"
+ ReadRegStr $InstalledVersion HKCU "${PRODUCT}" "DisplayVersion"
+ ${If} $Previous != ""
   StrCpy $IsUpgrade 1
   ReadRegStr $0 HKCU "${RUNKEY}" "EVEING.MIU.AIPet"
   ${If} $0 == ""
@@ -157,6 +181,7 @@ FunctionEnd
 
 Function un.onInit
  SetRegView 64
+ ReadRegStr $Previous HKCU "${PRODUCT}" "InstallLocation"
  StrCpy $Login 0
  StrCpy $IsUpgrade 0
  StrCpy $WebViewPresent 1
@@ -176,107 +201,56 @@ Function un.onUninstFailed
  !insertmacro FinishWindow 109
 FunctionEnd
 
+!macro Plan
+ SetOutPath "$PLUGINSDIR"
+ FileOpen $1 "$PLUGINSDIR\plan.txt" w
+ FileWriteUTF16LE /BOM $1 "$INSTDIR$\r$\n$Previous$\r$\n$Login$\r$\n"
+ FileClose $1
+!macroend
+
+!macro Transaction mode
+ ClearErrors
+ ExecWait '"$PLUGINSDIR\MIU.Setup.exe" ${mode}' $Status
+ ${If} ${Errors}
+ ${OrIf} $Status != 0
+  ${If} $Status < 101
+  ${OrIf} $Status > 110
+   StrCpy $Status 109
+  ${EndIf}
+  !insertmacro Failed $Status "MIU installation could not be completed."
+ ${EndIf}
+!macroend
+
 Section "MIU 桌面伙伴（必选）" SecMain
  SectionIn RO
- SetShellVarContext current
- SetRegView 64
- StrCpy $9 0
- ReadRegStr $7 HKCU "${PRODUCT}" "InstallLocation"
- ${If} $INSTDIR != $7
-  ${If} ${FileExists} "$INSTDIR\app\MIU-AI-PET.exe"
-  ${OrIf} ${FileExists} "$INSTDIR\MIU-AI-PET.exe"
-  ${OrIf} ${FileExists} "$INSTDIR\uninstall.exe"
-   !insertmacro Failed 101 "此目录已有其他程序，请为 MIU AI PET 选择独立目录。"
-  ${EndIf}
- ${EndIf}
- ${If} ${FileExists} "$INSTDIR\app\MIU-AI-PET.exe"
-  !insertmacro Signal 1
-  ExecWait '"$INSTDIR\app\MIU-AI-PET.exe" --quit' $0
-  Sleep 1200
-  CreateDirectory "$LOCALAPPDATA\MIU\AI PET\backups"
-  ${GetTime} "" "L" $0 $1 $2 $3 $4 $5 $6
-  ClearErrors
-  ExecWait '"$INSTDIR\app\MIU-AI-PET.exe" --backup --out "$LOCALAPPDATA\MIU\AI PET\backups\before-upgrade-$2$1$0-$4$5$6.zip"' $0
-  ${If} ${Errors}
-  ${OrIf} $0 != 0
-   !insertmacro Failed 102 "升级前备份失败，已保留原程序。"
-  ${EndIf}
-  ; Never clean an unrelated directory. If the prior release has extra files,
-  ; keep its directory under a unique backup name so subsequent upgrades work.
-  ${If} ${FileExists} "$INSTDIR\previous\MIU-AI-PET.exe"
-   StrCpy $8 "$INSTDIR\previous"
-   !include "${REMOVEFILES}"
-   IfFileExists "$INSTDIR\previous\*.*" 0 previous_ready
-   ${GetTime} "" "L" $0 $1 $2 $3 $4 $5 $6
-   ClearErrors
-   Rename "$INSTDIR\previous" "$INSTDIR\previous-$2$1$0-$4$5$6"
-   IfErrors 0 previous_ready
-   !insertmacro Failed 103 "无法保留更早版本，请检查安装目录。"
-   previous_ready:
-  ${EndIf}
-  ClearErrors
-  Rename "$INSTDIR\app" "$INSTDIR\previous"
-  ${If} ${Errors}
-   !insertmacro Failed 103 "旧版仍在使用，已停止升级。"
-  ${EndIf}
-  StrCpy $9 1
- ${EndIf}
+ !insertmacro Plan
+ !insertmacro Transaction prepare
+ StrCpy $Target $INSTDIR
+ ClearErrors
+ FileOpen $1 "$PLUGINSDIR\stage.txt" r
+ FileReadUTF16LE $1 $INSTDIR
+ FileClose $1
+ IfErrors fail
+ StrCmp $INSTDIR "" fail
  !insertmacro Signal 2
  ClearErrors
- SetOutPath "$INSTDIR\app"
  !include "${ADDFILES}"
  IfErrors fail
- IfFileExists "$INSTDIR\app\MIU-AI-PET.dll" +2
-  Goto fail
- !insertmacro Signal 3
  WriteUninstaller "$INSTDIR\uninstall.exe"
  IfErrors fail
- CreateShortcut "$DESKTOP\MIU AI PET.lnk" "$INSTDIR\app\MIU-AI-PET.exe" "" "$INSTDIR\app\assets\icons\miu.ico"
- CreateShortcut "$SMPROGRAMS\MIU AI PET.lnk" "$INSTDIR\app\MIU-AI-PET.exe" "" "$INSTDIR\app\assets\icons\miu.ico"
- WriteRegStr HKCU "${PRODUCT}" "DisplayName" "MIU AI PET"
- WriteRegStr HKCU "${PRODUCT}" "DisplayVersion" "${VERSION}"
- WriteRegStr HKCU "${PRODUCT}" "Publisher" "EVEING"
- WriteRegStr HKCU "${PRODUCT}" "InstallLocation" "$INSTDIR"
- WriteRegStr HKCU "${PRODUCT}" "DisplayIcon" "$INSTDIR\app\assets\icons\miu.ico"
- WriteRegStr HKCU "${PRODUCT}" "UninstallString" '$\"$INSTDIR\uninstall.exe$\"'
- ; A fresh installation defaults to login launch. The front end starts
- ; upgrades with the prior choice and leaves Windows' own approval state alone.
- ClearErrors
- ${If} $Login == 1
-  WriteRegStr HKCU "${RUNKEY}" "EVEING.MIU.AIPet" '$\"$INSTDIR\app\MIU-AI-PET.exe$\" --login'
-  IfErrors fail
- ${Else}
-  ReadRegStr $0 HKCU "${RUNKEY}" "EVEING.MIU.AIPet"
-  ${If} $0 == '$\"$INSTDIR\app\MIU-AI-PET.exe$\" --login'
-  ${OrIf} $0 == '$\"$INSTDIR\app\MIU-AI-PET.exe$\"'
-   DeleteRegValue HKCU "${RUNKEY}" "EVEING.MIU.AIPet"
-  ${EndIf}
- ${EndIf}
- ${If} $9 == 0
-  WriteRegDWORD HKCU "${PRODUCT}" "WelcomePending" 1
- ${Else}
-  DeleteRegValue HKCU "${PRODUCT}" "WelcomePending"
- ${EndIf}
- ; Claim only an unassigned extension. Always make MIU available via Open with.
- WriteRegStr HKCU "Software\Classes\${MIUFILE}" "" "MIU AI PET Transfer"
- WriteRegStr HKCU "Software\Classes\${MIUFILE}\DefaultIcon" "" '$\"$INSTDIR\app\MIU-AI-PET.exe$\",0'
- WriteRegStr HKCU "Software\Classes\${MIUFILE}\shell\open\command" "" '$\"$INSTDIR\app\MIU-AI-PET.exe$\" --open-package $\"%1$\"'
- WriteRegStr HKCU "Software\Classes\.miu\OpenWithProgids" "${MIUFILE}" ""
- ReadRegStr $0 HKCR ".miu" ""
- ${If} $0 == ""
-  WriteRegStr HKCU "Software\Classes\.miu" "" "${MIUFILE}"
- ${EndIf}
- System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
+ SetOutPath "$PLUGINSDIR"
+ StrCpy $INSTDIR $Target
+ !insertmacro Signal 5
+ !insertmacro Transaction commit
  Goto done
  fail:
- StrCpy $8 "$INSTDIR\app"
- !include "${REMOVEFILES}"
- ${If} $9 == 1
-  Rename "$INSTDIR\previous" "$INSTDIR\app"
- ${EndIf}
- !insertmacro Failed 104 "文件未成功安装，已尝试恢复原版本。"
+ SetOutPath "$PLUGINSDIR"
+ StrCpy $INSTDIR $Target
+ ExecWait '"$PLUGINSDIR\MIU.Setup.exe" abort'
+ !insertmacro Failed 104 "Could not extract MIU."
  done:
 SectionEnd
+!ifndef MIU_LAB
 Section "Codex"
  ${If} $Native != 1
   Return
@@ -289,41 +263,9 @@ Section "Codex"
   !insertmacro Failed 105 "主程序已安装；未能完成可选原生宠物安装。"
  ${EndIf}
 SectionEnd
+!endif
 Section "Uninstall"
- SetShellVarContext current
- SetRegView 64
+ !insertmacro Plan
  !insertmacro Signal 1
- ${If} ${FileExists} "$INSTDIR\app\MIU-AI-PET.exe"
-  ExecWait '"$INSTDIR\app\MIU-AI-PET.exe" --quit' $0
-  Sleep 1000
- ${EndIf}
- !insertmacro Signal 2
- StrCpy $8 "$INSTDIR\app"
- !include "${REMOVEFILES}"
- ${If} ${FileExists} "$INSTDIR\previous\MIU-AI-PET.exe"
-  StrCpy $8 "$INSTDIR\previous"
-  !include "${REMOVEFILES}"
- ${EndIf}
- Delete "$DESKTOP\MIU AI PET.lnk"
- Delete "$SMPROGRAMS\MIU AI PET.lnk"
- ReadRegStr $0 HKCU "${RUNKEY}" "EVEING.MIU.AIPet"
- ${If} $0 == '$\"$INSTDIR\app\MIU-AI-PET.exe$\" --login'
- ${OrIf} $0 == '$\"$INSTDIR\app\MIU-AI-PET.exe$\"'
-  DeleteRegValue HKCU "${RUNKEY}" "EVEING.MIU.AIPet"
- ${EndIf}
- ReadRegStr $0 HKCU "Software\Classes\${MIUFILE}\shell\open\command" ""
- ${If} $0 == '$\"$INSTDIR\app\MIU-AI-PET.exe$\" --open-package $\"%1$\"'
-  DeleteRegKey HKCU "Software\Classes\${MIUFILE}"
-  DeleteRegValue HKCU "Software\Classes\.miu\OpenWithProgids" "${MIUFILE}"
-  DeleteRegKey /ifempty HKCU "Software\Classes\.miu\OpenWithProgids"
-  ReadRegStr $0 HKCU "Software\Classes\.miu" ""
-  ${If} $0 == "${MIUFILE}"
-   DeleteRegValue HKCU "Software\Classes\.miu" ""
-  ${EndIf}
-  DeleteRegKey /ifempty HKCU "Software\Classes\.miu"
-  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
- ${EndIf}
- DeleteRegKey HKCU "${PRODUCT}"
- Delete "$INSTDIR\uninstall.exe"
- RMDir "$INSTDIR"
+ !insertmacro Transaction remove
 SectionEnd

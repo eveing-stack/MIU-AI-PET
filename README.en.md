@@ -9,11 +9,19 @@
 
 MIU is a little digital cat that lives on your desktop. Click to talk through an idea. When you get back to work, MIU settles in for a nap.
 
-**V0.8.2 · Windows 11 x64** · [Download installer](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.8.2/MIU-AI-PET-V0.8.2-Setup-x64.exe) · [Portable ZIP](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.8.2/MIU-AI-PET-V0.8.2-Portable-x64.zip) · [Release notes and SHA-256](https://github.com/eveing-stack/MIU-AI-PET/releases/tag/windows-v0.8.2)
+**V0.9.0 · Windows 11 x64** · [Download installer](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.9.0/MIU-AI-PET-V0.9.0-Setup-x64.exe) · [Portable ZIP](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.9.0/MIU-AI-PET-V0.9.0-Portable-x64.zip) · [Source ZIP](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.9.0/MIU-AI-PET-V0.9.0-Windows-PublicSource.zip) · [Release notes and SHA-256](https://github.com/eveing-stack/MIU-AI-PET/releases/tag/windows-v0.9.0)
 
-**What’s new**　See, edit and lock MIU’s memories or import them from another assistant. Quote messages, keep drafts and reorder images. Take your saved data to a new PC in a `.miu` file. [Full changelog](CHANGELOG.md#en)
+**What’s new**　Direct3D 11 renders MIU, the observatory and built-in stickers in real time. Edit MIU’s look in the main window, choose an install folder and resize static previews without stretching the image. [Full changelog](CHANGELOG.md#en)
 
-A fresh installation starts MIU at Windows sign-in by default. For portable use, extract the entire ZIP and run `MIU-AI-PET.exe`. Both builds are unsigned. Check for updates in **Settings → About**.
+Back up before updating. The installer can upgrade in place or move to another folder. It removes verified legacy frames and the atlas after a successful upgrade. For portable use, extract the entire ZIP into a new folder, run `MIU-AI-PET.exe` and transfer your data. Both builds are unsigned. Check for updates in **Settings → About**.
+
+### Try a new look
+
+Open **Character → Appearance Studio** next to Animation. Start with Porcelain, Crystal, Cinema or Fusion, then choose **Pro → Material → Shell → Base color → Palette**. Drag in the color field to see the new finish on MIU.
+
+<img src="assets/appearance-studio-en.png" width="100%" alt="MIU Appearance Studio with the material editor, shell color controls and four presets in dark mode">
+
+Confirm the color or press Esc to cancel. Choose **Save as** to keep a preset or **Apply look** to use it on the desktop. Export stickers with the applied look as transparent stills or animations.
 
 ### “Remember: I prefer short answers with an example.”
 

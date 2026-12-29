@@ -15,7 +15,8 @@ internal sealed class TransferReport082
     internal string Kind, Version, At, Identity, Persona, Endpoint, Prompt;
     internal int Memories, Sessions, Messages, Attachments, Missing, Locked, Stickers, Outputs, Conflicts, FileConflicts;
     internal long Bytes, Expanded;
-    internal bool HasMemory, HasHistory, HasSettings;
+    internal bool HasMemory, HasHistory, HasSettings, HasAppearance;
+    internal int Looks, LookVersions, Maps, MissingLooks;
     internal void Count(string mem,string chat){
         int Scalar(Db db,string sql)=>int.Parse(db.Query(sql).Single()[0]);
         if(mem!=null){

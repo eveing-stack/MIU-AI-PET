@@ -1033,6 +1033,8 @@ internal sealed class Words : IValueConverter {
         ["关闭到托盘"]="Close to tray",
         ["选择模型"]="Select model",
         ["实时 3D 渲染"]="Real-time 3D",
+        ["外观工作室"]="Appearance Studio",
+        ["渲染与画质"]="Rendering",
         ["靠近时跟随指针"]="Look toward nearby pointer",
         ["当前可播放：待机 · idle"]="Idle",
         ["角色偏好已更新"]="Animation preferences saved",

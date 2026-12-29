@@ -4,13 +4,14 @@
 #include <d3d9.h>
 #include <wrl/client.h>
 #include <new>
+#include "Appearance.h"
 #include "miu_vs.h"
 #include "miu_welcome.h"
 #include "miu_lake.h"
 #include "miu_relief.h"
 using Microsoft::WRL::ComPtr;
 
-struct Welcome {
+struct Welcome : Appearance {
     ComPtr<ID3D11Device> device;
     ComPtr<ID3D11DeviceContext> context;
     ComPtr<ID3D11VertexShader> vs;
@@ -37,6 +38,7 @@ struct Welcome {
         desc.MaxLOD=D3D11_FLOAT32_MAX;
         if(FAILED(D3D11CreateDevice(nullptr,D3D_DRIVER_TYPE_HARDWARE,nullptr,D3D11_CREATE_DEVICE_BGRA_SUPPORT,
             &level,1,D3D11_SDK_VERSION,&device,nullptr,&context))||
+           !Appearance::init(device.Get(),context.Get())||
            FAILED(device->CreateVertexShader(petVS,sizeof(petVS),nullptr,&vs))||
            FAILED(device->CreatePixelShader(welcomePS,sizeof(welcomePS),nullptr,&ps))||
            FAILED(device->CreatePixelShader(lakePS,sizeof(lakePS),nullptr,&lake))||
@@ -155,9 +157,14 @@ extern "C" __declspec(dllexport) int SizeWelcome(Welcome* f,UINT w,UINT h,IDirec
     *surface=f->surface.Get();
     return 1;
 }
-extern "C" __declspec(dllexport) int DrawWelcome48(Welcome* f,const float* pose,BYTE* pixels,UINT stride){
+extern "C" __declspec(dllexport) int WelcomeLighting(Welcome* f,const BYTE* bytes,UINT length){
+    return f&&f->setMap(f->device.Get(),f->context.Get(),bytes,length);
+}
+extern "C" __declspec(dllexport) int DrawWelcome48(Welcome* f,const float* pose,const float* actor,BYTE* pixels,UINT stride){
     if(!f||!f->view)return 0;
     if(pose){
+        if(!actor)return 0;
+        f->context->UpdateSubresource(f->params.Get(),0,nullptr,actor,0,0);
         f->context->UpdateSubresource(f->uniforms.Get(),0,nullptr,pose,0,0);
         f->draw(pose[31]>0);
         f->context->Flush();

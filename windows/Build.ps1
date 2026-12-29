@@ -17,17 +17,17 @@ if ($Output.StartsWith("$source\", [StringComparison]::OrdinalIgnoreCase) -or (T
 }
 
 # Read the runtime and reserved artwork from the exact public release.
-$expected = 'e9a27704e98d2f68f90b4a7a4ebd33a9333af15213cdd97b5fe1057239020b79'
+$expected = 'ae1cdea6a4fd21cd25e3445a2dabb476e153f98580897768afddf6fa794e9b9d'
 $inputFile = [IO.File]::OpenRead((Get-Item -LiteralPath $PortableZip).FullName)
 $app = Join-Path $Output 'app'
 $work = Join-Path $Output 'work'
 try {
     if ((Get-FileHash -InputStream $inputFile -Algorithm SHA256).Hash -ine $expected) {
-        throw 'Wrong archive. Supply the original MIU AI PET V0.8.2 portable ZIP for Windows x64.'
+        throw 'Wrong archive. Supply the original MIU AI PET V0.9.0 portable ZIP for Windows x64.'
     }
     $inputFile.Position = 0
     $archive = [IO.Compression.ZipArchive]::new($inputFile, [IO.Compression.ZipArchiveMode]::Read)
-    $prefix = 'MIU-AI-PET-V0.8.2-Portable/'
+    $prefix = 'MIU-AI-PET-V0.9.0-Portable/'
     $null = New-Item -ItemType Directory -Path $Output
     $null = [IO.Directory]::CreateDirectory($work)
     foreach ($entry in $archive.Entries) {
@@ -54,7 +54,7 @@ try {
     $inputFile.Dispose()
 }
 
-# Fill just two fixed title paths and the expression sheet, leaving the checkout untouched.
+# Fill just two fixed title paths and the static fallback, leaving the checkout untouched.
 Copy-Item -LiteralPath $source -Destination $work -Recurse
 $ui = Join-Path $work 'src/UI'
 $reader = [IO.StreamReader]::new($resources.GetManifestResourceStream('Styles.xaml'))
@@ -63,9 +63,8 @@ $art = [regex]::Match($styles, '(?m)^<PathGeometry x:Key="filmMake" [^\r\n]+/>\r
 if (!$art.Success) { throw 'Missing title artwork.' }
 $xaml = Join-Path $ui 'Styles.xaml'
 [IO.File]::WriteAllText($xaml, [IO.File]::ReadAllText($xaml).Replace('<!-- MIU_TITLE_GEOMETRY -->', $art.Value))
-$sheet = $resources.GetManifestResourceStream('expressions.png')
-$file = [IO.File]::Create((Join-Path $ui 'expressions.png'))
-try { $sheet.CopyTo($file) } finally { $sheet.Dispose(); $file.Dispose() }
+$rest = [IO.Directory]::CreateDirectory((Join-Path $work 'assets/appearance/rest'))
+Copy-Item -LiteralPath (Join-Path $app 'assets/appearance/rest/idle.png') -Destination $rest.FullName
 
 foreach ($path in 'version.json','assets/animation-config.json','assets/native-pet/miu-ai-pet/pet.json','scripts/ffmpeg326-lock.json') {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot $path) -Destination (Join-Path $app $path)

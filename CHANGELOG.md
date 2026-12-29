@@ -1,10 +1,70 @@
 # MIU AI PET · 更新日志 / Changelog
 
-[简体中文](#zh) · [English](#en) · [Windows x64](https://github.com/eveing-stack/MIU-AI-PET/releases/tag/windows-v0.8.2)
+[简体中文](#zh) · [English](#en) · [Windows x64](https://github.com/eveing-stack/MIU-AI-PET/releases/tag/windows-v0.9.0)
+
+## [V0.9.0](https://github.com/eveing-stack/MIU-AI-PET/releases/tag/windows-v0.9.0) · 2026-12-29
+
+<a id="zh"></a>
+## 简体中文
+
+### 在主窗口里为 MIU 换装
+
+- 进入 **角色 → 外观工作室**。标签就在「形态与动画」右边。按 F11 可以在原窗口内放大预览，再按一次或按 Esc 返回。
+- 简易模式提供珍珠白、冰晶、电影柔光和混搭。切换到专业模式后，可以单独调整外壳、面罩、猫耳、眼睛、灯带和阴影。拖动光照球改变光源方向，按住对比查看修改前的效果。
+- 在 **专业模式 → 材质 → 外壳 → 基础色** 点「调色盘」。拖动色相条和色面就能试色，也可以输入 HEX 或 RGB。按 Esc 取消本次试色，点「确定」写入草稿。
+- 想收藏方案就点「另存为」，想立即换装就点「应用外观」。两个模式共用一份草稿，退出程序前请保存。可以用 `.miuskin` 导入和导出外观。
+
+### 实时 3D 与表情
+
+- 桌宠、角色预览、云端观景舱、欢迎与换机场景、内置表情使用 Direct3D 11 实时绘制。转动角色可观察玻璃折射、耳缘色散、眼睛辉光和环境反射，拖动后松手会有惯性回弹。
+- 在 **设置 → 渲染与画质** 调整画质、抗锯齿和目标帧率，也可选择在待机、Blender 繁忙或显存紧张时限帧。修复关闭实时 3D 后拉宽窗口会压扁角色的问题，静态预览保持原比例并居中。
+- 新发出的内置表情会记录当时的外观。按已应用的外观与灯光导出透明 PNG、PNG 序列、APNG、动态 WebP 或 GIF，分辨率最高可选 4096 × 4096。GIF 只支持全透明和不透明。
+
+### 安装与旧版资源
+
+- 新装、重装和升级都能在「安装位置」输入路径或点「更改…」。支持中文、空格及跨盘。升级默认沿用原目录和自启选择，改安装位置不会迁移资料主目录。
+- 升级成功后，安装器会按路径和 SHA-256 清理原版 `hd-frames.zip` 和 `atlas.png`。两者在 V0.8.2 共约 **732 MiB**，其中帧包包含 2,730 张 PNG。改过的文件和自己放进去的图片会保留。
+- 从 V0.8.2 升级时，安装器先创建完整备份。成功切换后，若六份内置素材都与原版一致，会将这次自动备份转为兼容的换机格式，逐项校验保留的数据。校验或精简失败时保留完整备份。已有备份不变，升级时请预留临时空间。
+
+### 升级前请看
+
+先备份资料。安装版运行安装包即可。便携版请完整解压到新的可写目录，通过「备份与换机」迁移并核对资料，新副本不会清理旧目录。早期 V0.9.0 测试版需要手动下载本次文件，同版本号不会提示更新。
+
+本版适用于 Windows 11 x64，未做代码签名。目标帧率是上限。高负载测试中未稳定达到 144 FPS，放大到 500% 时可按需降低画质。不同硬件的实际显示帧率及 24 / 72 小时连续运行仍待验证。
+
+<a id="en"></a>
+## English
+
+### Change MIU’s look in the main window
+
+- Open **Character → Appearance Studio**, next to Animation. Press F11 for a larger preview in the same window. Press F11 again or Esc to return.
+- Start with Porcelain, Crystal, Cinema or Fusion in Simple mode. Switch to Pro to edit the shell, visor, ears, eyes, rim and shadow separately. Drag the lighting sphere to aim a light. Hold Compare to see the applied look.
+- Open **Pro → Material → Shell → Base color → Palette**. Drag the hue strip and color field, pick a swatch or enter HEX or RGB values. Esc cancels the color change. Confirm keeps it in your draft.
+- Use **Save as** to keep a preset or **Apply look** to dress your desktop pet. Both modes share one draft. Save before quitting. Import and export looks as `.miuskin` files.
+
+### Real-time 3D and stickers
+
+- Direct3D 11 now renders the desktop pet, character preview, observatory, welcome and transfer scenes, and built-in stickers in real time. Turn MIU to see glass refraction, color dispersion along the ears, eye glow and reflections. Release a drag to see MIU settle back into position.
+- Choose quality, anti-aliasing and a frame limit in Settings. MIU can limit rendering when idle, when Blender is busy or when video memory runs low. With 3D off, resizing the window now keeps the still centered at its original aspect ratio.
+- New built-in stickers in chat keep a record of the look used when sent. Export the applied look and lighting as a PNG, PNG sequence, APNG, animated WebP or GIF at up to 4096 × 4096. GIF supports only binary transparency.
+
+### Installation and legacy files
+
+- Type a folder or browse for one on a fresh install, reinstall or upgrade. Paths can contain spaces and Chinese characters. Upgrades keep the existing path and sign-in preference by default. Moving the app to another drive leaves your data folder in place.
+- After a successful upgrade, the installer removes the original `hd-frames.zip` and `atlas.png` only if their paths and SHA-256 hashes match. Together they account for about **732 MiB** in V0.8.2, including 2,730 PNG frames. Modified copies and personal images stay in place.
+- Upgrading from V0.8.2 creates a full backup first. After the switch, if all six built-in assets match the originals, the installer converts this new snapshot to the compatible transfer format and checks the retained files. It keeps the full backup if verification or conversion fails. Existing backups are untouched. Allow temporary disk space for the full copy.
+
+### Before updating
+
+Back up your data first. For installed copies, run the installer. For portable copies, extract the full ZIP into a new writable folder, transfer your data and verify it there. The old portable folder is left alone. If you used an earlier V0.9.0 test build, download these files manually. The version number has not changed.
+
+Both Windows 11 x64 builds are unsigned. The frame setting is a limit. Testing under load did not sustain 144 FPS. Consider lowering quality at 500% zoom. Displayed frame rates on other hardware and continuous 24- and 72-hour runs remain unverified.
+
+---
 
 ## [V0.8.2](https://github.com/eveing-stack/MIU-AI-PET/releases/tag/windows-v0.8.2) · 2026-12-29
 
-<a id="zh"></a>
+<a id="zh-082"></a>
 ## 简体中文
 
 ### 记忆和人设
@@ -40,7 +100,7 @@
 
 ---
 
-<a id="en"></a>
+<a id="en-082"></a>
 ## English
 
 ### Memory and profile

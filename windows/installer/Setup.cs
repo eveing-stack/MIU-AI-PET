@@ -20,8 +20,8 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("MIU AI PET Setup")]
 [assembly: AssemblyCompany("EVEING")]
-[assembly: AssemblyVersion("0.8.2.0")]
-[assembly: AssemblyFileVersion("0.8.2.0")]
+[assembly: AssemblyVersion("0.9.0.0")]
+[assembly: AssemblyFileVersion("0.9.0.0")]
 [assembly: AssemblyCopyright("Copyright©EVEING 2026")]
 
 sealed class Setup
@@ -30,7 +30,8 @@ sealed class Setup
     readonly string root=AppDomain.CurrentDomain.BaseDirectory;
     readonly DispatcherTimer timer=new DispatcherTimer { Interval=TimeSpan.FromMilliseconds(90) };
     readonly Window window;
-    readonly bool remove,upgrade,web;
+    readonly bool remove,upgrade,reinstall,web,invalidPrevious;
+    readonly string previous;
     readonly Process parent;
     readonly List<KeyValuePair<string,long>> files=new List<KeyValuePair<string,long>>();
     readonly TextBox folder;
@@ -41,9 +42,10 @@ sealed class Setup
     double progress;
     string location;
 
-    [STAThread] static int Main()
+    [STAThread] static int Main(string[] args)
     {
         try {
+            if(args.Length>0)return Installation.Run(args[0]);
             var app=new Application {ShutdownMode=ShutdownMode.OnMainWindowClose};
             var setup=new Setup();
             app.Run(setup.window);
@@ -65,12 +67,15 @@ sealed class Setup
     {
         string[] config=File.ReadAllLines(Path.Combine(root,"boot.txt"));
         remove=config[0]=="remove";web=config[3]=="1";upgrade=!remove&&config[4]=="1";
+        previous=upgrade?config[6]:"";
+        invalidPrevious=upgrade&&!Installation.ValidPrevious(previous);
+        reinstall=upgrade&&config[7]==Installation.Version;
         parent=Process.GetProcessById(Int32.Parse(config[5]));
         using(var list=new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("Payload.txt"))){
             string line;
             while((line=list.ReadLine())!=null){
-                int n=line.IndexOf('\t');long bytes=Int64.Parse(line.Substring(0,n));
-                var path=line.Substring(n+1);
+                var entry=line.Split('\t');long bytes=Int64.Parse(entry[0]);
+                var path=entry[1];
                 files.Add(new KeyValuePair<string,long>(path,bytes));
                 longest=Math.Max(longest,path.Length);
                 total+=bytes;
@@ -84,8 +89,15 @@ sealed class Setup
         Paint(Convert.ToInt32(Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize","AppsUseLightTheme",1))==0);
         folder=Get<TextBox>("Folder");
         folder.Text=config[1];
-        folder.IsReadOnly=upgrade;
-        if(upgrade)Btn("Browse").Visibility=Visibility.Collapsed;
+#if MIU_LAB
+        window.ShowActivated=false;
+        window.ShowInTaskbar=false;
+        window.WindowStartupLocation=WindowStartupLocation.Manual;
+        window.Left=-7200;window.Top=60;
+        Switch("Native").Visibility=Visibility.Collapsed;
+        Switch("Launch").IsChecked=false;
+        Btn("Git").Visibility=Visibility.Collapsed;
+#endif
         Switch("AutoRun").IsChecked=config[2]=="1";
         foreach(var option in new[]{"AutoRun","Native","Launch"}){
             Switch(option).Checked+=Slide;
@@ -100,8 +112,14 @@ sealed class Setup
         folder.GotKeyboardFocus+=delegate{FieldFocus(true);folder.SelectAll();};
         folder.LostKeyboardFocus+=delegate{FieldFocus(false);folder.ScrollToHome();};
         Btn("Browse").Click+=delegate{
-            var value=FolderPicker.Choose(new WindowInteropHelper(window).Handle,L("选择安装位置","Choose installation folder"),location);
-            if(value!=null)folder.Text=value;
+            try {
+                var value=FolderPicker.Choose(new WindowInteropHelper(window).Handle,L("选择安装位置","Choose installation folder"),location);
+                if(value!=null)folder.Text=value;
+            } catch(Exception ex) {
+                if(!(ex is COMException||ex is UnauthorizedAccessException||ex is IOException))throw;
+                folder.Focus();
+                Text("Space",L("无法打开选择器，请直接输入路径。","Type the path here if the picker is unavailable."));
+            }
         };
         Btn("Minimize").Click+=delegate{window.WindowState=WindowState.Minimized;};
         Btn("Close").Click+=delegate{window.Close();};
@@ -174,19 +192,25 @@ sealed class Setup
         Text("Platform",web||remove?L("Windows x64   ·   已内置 .NET","Windows x64   ·   .NET included"):L("浏览器功能需要 WebView2 运行库","Browser features need WebView2 Runtime"));
         Text("Repository","GitHub  ·  "+GitHubRepository);
         Hint("Git",L("访问 GitHub 项目主页","Open the project on GitHub")+" · github.com/"+GitHubRepository);
-        Text("Title",remove?L("卸载 MIU","Uninstall MIU"):upgrade?L("更新 MIU","Update MIU"):L("欢迎使用 MIU","Welcome to MIU"));
+        Text("Title",remove?L("卸载 MIU","Uninstall MIU"):reinstall?L("重新安装 MIU","Reinstall MIU"):upgrade?L("更新 MIU","Update MIU"):L("欢迎使用 MIU","Welcome to MIU"));
         Text("Subtitle",remove?L("确定要从这台电脑移除 MIU AI PET 吗？","Remove MIU AI PET from this computer?"):
-            upgrade?L("安装前会先备份你的设置和对话。","Your settings and chats will be backed up first."):
-            L("独立安装，保留旧版应用和数据。","Your previous app and its data will stay intact."));
-        Text("Location",L("安装位置","Install location"));Hint("Folder",L("安装位置","Install location"));Hint("Browse",L("选择文件夹","Choose folder"));
+            upgrade?L("安装前会备份设置和对话。更改安装位置时，个人资料仍在原处。","We’ll back up settings and chats first. Your data stays in place if you move the app."):
+            L("输入路径或选择文件夹。资料主目录保持不变。","Type a path or choose a folder for the app. Your data folder stays separate."));
+        Text("Location",L("安装位置","Install location"));Hint("Folder",L("程序安装位置","App installation folder"));Hint("Browse",L("更改安装位置","Change installation folder"));
+        Btn("Browse").Content=L("更改…","Change…");
         Switch("AutoRun").Content=L("登录 Windows 时启动","Launch at Windows sign-in");
         Switch("Native").Content=L("添加到 Codex 宠物库","Add to the Codex pet library");
         Hint("Native",L("相同版本会跳过。同名旧宠物会先备份到 pet-backups。","Identical pets are skipped. Older copies go to pet-backups."));
-        Text("Action",remove?L("确认卸载","Uninstall"):upgrade?L("安装更新","Install update"):L("开始安装","Install MIU"));
+        Text("Action",remove?L("确认卸载","Uninstall"):reinstall?L("重新安装","Reinstall"):upgrade?L("安装更新","Install update"):L("开始安装","Install MIU"));
         Text("RemoveDetails",L("将移除应用、快捷方式和登录启动项。你的聊天记录、偏好设置和备份会保留在本机。","The app, shortcuts and login entry will be removed. Chats, preferences and backups will remain on your device."));
         Text("WorkingTitle",remove?L("正在卸载 MIU","Removing MIU"):upgrade?L("正在更新 MIU","Updating MIU"):L("正在安装 MIU","Installing MIU"));
         Text("Wait",L("请稍候，完成后会自动进入下一步。","This page will update when everything is ready."));
         Switch("Launch").Content=L("完成后启动 MIU AI PET","Launch MIU AI PET when finished");
+#if MIU_LAB
+        Text("Version","V"+Installation.Version+L("   ·   安装器隔离测试","   ·   Setup sandbox"));
+        Text("Platform",L("仅写入测试区，登录启动与快捷方式均已隔离","Test folders only. Login and shortcuts are isolated."));
+        Switch("AutoRun").Content=L("模拟登录启动","Simulate launch at sign-in");
+#endif
         Validate();
         if(phase>=100)Finish();else if(working)Status();
     }
@@ -194,30 +218,28 @@ sealed class Setup
     {
         if(remove)return true;
         var shown=folder.Text;
-        if(shown.Length>40&&shown.Length>3&&shown[1]==':'){
-            int index=shown.IndexOf('\\',shown.Length-33);
+        if(shown.Length>30&&shown[1]==':'){
+            int index=shown.IndexOf('\\',shown.Length-16);
             if(index>3)shown=shown.Substring(0,3)+"…"+shown.Substring(index);
         }
         Text("PathLabel",shown);
         string error=null,help="";
         try {
-            var input=Environment.ExpandEnvironmentVariables(folder.Text.Trim());
-            if(!Path.IsPathRooted(input)||input.Length<3||input.Contains("\"")||input.Contains("|")||input.Contains("*")||input.Contains("?")||
-               (input[1]==':'&&input[2]!='\\'&&input[2]!='/')||(input[1]!=':'&&!input.StartsWith("\\\\")))throw new ArgumentException();
-            location=Path.GetFullPath(input).TrimEnd('\\');
+            if(invalidPrevious)throw new InvalidOperationException(Installation.Unsupported(previous)?
+                L("原位置含 %、~、[ 或 ]，不支持直接升级。","Cannot update a path containing %, ~, [ or ]."):
+                L("原安装记录无效。请先恢复原程序，再重试。","Restore the missing or damaged installation first."));
+            location=Installation.Check(folder.Text,previous,total,longest,L);
             var drive=Path.GetPathRoot(location);
             if(string.IsNullOrEmpty(drive)||location.Length<=drive.Length||File.Exists(location))throw new ArgumentException();
             folder.ToolTip=location;
-            if(location.Length+5+longest>=260)error=L("路径过长，请选择更短的位置。","Choose a shorter path.");
-            if(!upgrade&&(File.Exists(Path.Combine(location,"app","MIU-AI-PET.exe"))||File.Exists(Path.Combine(location,"MIU-AI-PET.exe"))||File.Exists(Path.Combine(location,"uninstall.exe"))))
-                error=L("此位置已有应用，请选择独立的文件夹。","Another app exists here. Choose a separate folder.");
-            help=L("需要 ","Requires ")+Math.Ceiling(total/1048576.0).ToString("N0")+" MB";
+            help=L("需要 ","Requires ")+Math.Ceiling(total/1048576.0+8).ToString("N0")+" MiB";
             if(drive.Length==3){
                 long bytes=new DriveInfo(drive).AvailableFreeSpace;
-                help+="    ·    "+L("可用 ","")+ (bytes/1073741824.0).ToString("N1")+" GB"+L(""," free");
-                if(bytes<total)error=L("空间不足，请选择其他磁盘。","Not enough disk space. Choose another drive.");
+                help+="    ·    "+L("可用 ","")+ (bytes/1073741824.0).ToString("N1")+" GiB"+L(""," free");
             }
-        } catch(Exception) {error=L("请输入有效的安装路径。","Enter a valid installation folder.");}
+        } catch(InvalidOperationException ex){error=ex.Message;}
+        catch(UnauthorizedAccessException){error=L("无权访问此目录，请更改位置。","Choose a folder you can access.");}
+        catch(Exception) {error=L("请输入有效的本地安装路径。","Enter a valid local installation folder.");}
         Text("Space",error??help);
         Get<TextBlock>("Space").SetResourceReference(TextBlock.ForegroundProperty,error==null?"Muted":"Warning");
         Btn("Start").IsEnabled=error==null;
@@ -258,21 +280,21 @@ sealed class Setup
             if(phase>=100){Finish();return;}
             Status();
         }
-        double next=phase==0?0:phase==1?.025:phase==2?.055:phase==3?.96:.985;
+        double next=phase==0?0:phase==1?.94:phase==2?.055:phase==5?.91:phase==3?.96:.985;
         if(phase==2&&!remove){
             // Read only the current file; advance the cursor in the same order as NSIS.
             long bytes=written;
             while(current<files.Count){
                 var item=files[current];
                 try{
-                    var info=new FileInfo(Path.Combine(location,"app",item.Key));
+                    var info=new FileInfo(Path.Combine(Installation.Stage(root,location),"app",item.Key));
                     if(!info.Exists)break;
                     long n=Math.Min(info.Length,item.Value);bytes=written+n;
                     if(n<item.Value)break;
                     written=bytes;current++;
                 }catch(IOException){break;}catch(UnauthorizedAccessException){break;}
             }
-            if(total>0)next+=.89*bytes/total;
+            if(total>0)next+=.85*bytes/total;
         }
         if(remove)next=phase==1?.28:phase==2?.71:next;
         progress=Math.Max(progress,next);
@@ -287,7 +309,8 @@ sealed class Setup
         Text("Step",phase==0?L("正在准备…","Preparing…"):
             phase==1?remove?L("正在退出应用…","Closing the app…"):L("正在备份设置和对话…","Backing up settings and chats…"):
             phase==2?remove?L("正在移除应用文件…","Removing app files…"):L("正在写入应用和角色资源…","Copying the app and character assets…"):
-            phase==3?L("正在配置快捷方式…","Setting up shortcuts…"):L("正在添加 Codex 宠物…","Adding the Codex pet…"));
+            phase==5?L("正在校验文件并测试启动…","Verifying files and testing launch…"):
+            phase==3?L("正在更新安装位置和快捷方式…","Updating the app location and shortcuts…"):L("正在添加 Codex 宠物…","Adding the Codex pet…"));
     }
     void Finish()
     {
@@ -295,22 +318,30 @@ sealed class Setup
         completed=miu.Happy=phase==100;
         Btn("Close").IsEnabled=true;Btn("Finish").IsDefault=true;
         Switch("Launch").Visibility=completed&&!remove?Visibility.Visible:Visibility.Collapsed;
+#if MIU_LAB
+        Switch("Launch").Visibility=Visibility.Collapsed;
+#endif
         Btn("Finish").Content=completed?L("完成","Finish"):L("关闭","Close");
         if(completed){
             Text("DoneTitle",remove?L("已卸载 MIU","MIU was removed"):L("一切就绪","You're all set"));
             Text("Summary",remove?L("聊天记录、偏好设置和备份仍保留在本机。","Chats, preferences and backups are still on this device."):
                 Switch("Native").IsChecked==true?L("在 Codex 的宠物选择器中选择 MIU AI PET 即可使用。","Select MIU AI PET in the Codex pet picker to use it."):
-                L("MIU AI PET 已安装到这台电脑。","MIU AI PET is installed on this computer."));
+                L("安装位置\n","Installed in\n")+Get<TextBlock>("PathLabel").Text);
+            if(!remove)Get<TextBlock>("Summary").ToolTip=location;
         }else{
             var mark=Get<System.Windows.Shapes.Path>("Tick");
             mark.Data=Geometry.Parse("M0,0 L22,22 M22,0 L0,22");
             mark.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty,"Warning");
             Text("DoneTitle",remove?L("卸载未完成","Uninstall incomplete"):phase==105?L("MIU 已安装","MIU is installed"):L("安装未完成","Setup incomplete"));
             Text("Summary",phase==101?L("此目录已有应用，请选择独立的安装位置。","Choose a separate folder for MIU."):
-                phase==102?L("升级前备份失败，已保留原程序。","Backup failed. Your current app is intact."):
+                phase==102?L("备份失败，已保留原程序。请检查系统盘空间和资料目录权限。","Backup failed. Your app is intact. Check system drive space and data folder permissions."):
                 phase==103?L("安装目录正在使用，请退出 MIU 后重试。","Close MIU, then try again."):
                 phase==104?L("写入失败，请检查磁盘空间和目录权限。","Check disk space and folder permissions, then try again."):
                 phase==105?L("未能添加可选的 Codex 宠物。桌面应用可以正常使用。","The optional Codex pet could not be added. You can still use MIU."):
+                phase==106?L("新副本验证失败，安装位置未切换。","Verification failed. The installation was not switched."):
+                phase==107?L("已撤销更改。请检查快捷方式、目录或注册表权限。","Changes rolled back. Check folder, shortcut and registry permissions."):
+                phase==108?L("自动恢复未完成。请保留安装目录中的 .miu-old 文件夹。","Recovery incomplete. Keep the .miu-old folder in the installation directory."):
+                phase==110?L("原安装记录已改变或损坏。请检查原程序位置后重试。","The previous installation changed or is damaged. Check its location before retrying."):
                 L("无法继续，请重新打开安装程序。","Please reopen the installer to continue."));
         }
         Page("Done");
@@ -345,10 +376,13 @@ static class FolderPicker
             dialog.SetTitle(title);
             IItem item;Guid iid=typeof(IItem).GUID;
             while(!String.IsNullOrEmpty(path)&&!Directory.Exists(path))path=Path.GetDirectoryName(path);
-            if(path!=null&&SHCreateItemFromParsingName(path,IntPtr.Zero,ref iid,out item)==0)dialog.SetFolder(item);
+            if(path!=null&&SHCreateItemFromParsingName(path,IntPtr.Zero,ref iid,out item)==0){
+                try{dialog.SetFolder(item);}finally{Marshal.ReleaseComObject(item);}
+            }
             if(dialog.Show(owner)!=0)return null;
             dialog.GetResult(out item);
-            string selected;item.GetDisplayName(0x80058000,out selected);return selected;
+            try{string selected;item.GetDisplayName(0x80058000,out selected);return selected;}
+            finally{Marshal.ReleaseComObject(item);}
         } finally {Marshal.ReleaseComObject(dialog);}
     }
 }

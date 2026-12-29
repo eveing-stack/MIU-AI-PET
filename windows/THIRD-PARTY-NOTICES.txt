@@ -1,4 +1,4 @@
-MIU AI PET V0.8.2 · Windows x64
+MIU AI PET V0.9.0 · Windows x64
 Copyright © 2026 EVEING
 
 The MIU code is available under the noncommercial terms in LICENSE.
@@ -24,6 +24,12 @@ assets/ffmpeg326/NOTICE.txt and assets/ffmpeg326/source/ for build
 instructions and notices. The upstream source archive and detached
 signature accompany the tools under assets/ffmpeg326/source/ in the
 official portable package. These binaries are excluded from this tree.
+
+libwebp 1.6.0
+Copyright (c) 2010, Google Inc. All rights reserved. See assets/webp/COPYING.txt,
+assets/webp/AUTHORS.txt and assets/webp/PATENTS.txt. The source is at
+https://github.com/webmproject/libwebp/tree/v1.6.0. The local encoder
+wrapper and build steps are in scripts/Encode-WebP.c and Build-WebP.ps1.
 
 NSIS 3.11
 Installer build tool. See installer/NSIS-COPYING.txt.

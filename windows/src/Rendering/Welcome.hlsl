@@ -473,9 +473,9 @@ float4 film(float4 position:SV_Position):SV_Target{
     float2 uv=ro.xy-ro.z*ray.xy/min(-.001,ray.z);
     float4 pet=0;
     if(dot(uv,uv)<1.685){
-        [loop]for(int i=0;i<4;i++){
-            float2 offset=rotate(float2(.66,.247),i*1.5707963)*scale/screenH;
-            pet+=.25*trace(uv+offset,ray);
+        [loop]for(int i=0;i<(int)Model::samples;i++){
+            float2 offset=rotate(float2(.88,0),i*2.39996)*sqrt((i+.5)/Model::samples)*scale/screenH;
+            pet+=trace(uv+offset,ray)/Model::samples;
         }
     }
     float3 sky=0;

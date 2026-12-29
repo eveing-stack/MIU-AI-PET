@@ -22,7 +22,7 @@ sealed partial class CompanionBubble {
  }
  void RowFrom(string[] row,bool prepend,bool animate=false){
     bool mine=row[1]=="user";
-    var reader=new MessageReader(row[2],Copy,!mine,stickers:engine.Stickers,openLink:url=>new Browser(engine,url).Show());
+    var reader=new MessageReader(row[2],Copy,!mine,stickers:engine.Stickers,openLink:url=>new Browser(engine,url).Show(),snapshot:row.Length>5?row[5]:"");
     var block=MessageShell(reader,mine,row[4]);
     var lineBox=new DockPanel{HorizontalAlignment=block.HorizontalAlignment};
     bool compact=double.IsFinite(reader.MaxWidth)&&row[2].Length<90;
