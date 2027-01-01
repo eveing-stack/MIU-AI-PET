@@ -31,7 +31,7 @@ sealed partial class Desk
     }
     sealed record ChatStamp(string Id,string Role,string Body,string At,bool CanRetry,string Media);
 
-    sealed class ChatScroll : ScrollViewer
+    internal sealed class ChatScroll : ScrollViewer
     {
         double target,position,last;
         bool moving;
@@ -324,7 +324,8 @@ sealed partial class Desk
             VerticalScrollBarVisibility=ScrollBarVisibility.Auto, HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled };
         AutomationProperties.SetName(conversationEditor, Words.T("消息草稿")); inner.Children.Add(conversationEditor);
         BindShared326(conversationEditor, conversationView, sharedStrip);
-        conversationEditor.TextChanged += (_, _) => { if (!replacingEditor && CurrentChat(conversationId)) { SetDraft082(conversationId,conversationEditor.Text,conversationEditor); UpdateSendAvailability(); if (!SessionLocked) ChatNotice("Enter 发送 · Shift+Enter 换行"); } };
+        conversationEditor.IsVisibleChanged += (_,_)=>{if(conversationEditor.IsVisible&&CurrentChat(conversationId))SyncEditors082();};
+        conversationEditor.TextChanged += (_, a) => { if (!replacingEditor && CurrentChat(conversationId)) { SetDraft082(conversationId,conversationEditor.Text,conversationEditor,a); UpdateSendAvailability(); if (!SessionLocked) ChatNotice("Enter 发送 · Shift+Enter 换行"); } };
         ChatKeys326.Bind(conversationEditor, s, () => { if (CanPreviewDraft()) Run(() => SubmitChat(false)); }, () => ChatKeys326.Recent(e), () => { if (e.Busy) e.ChatCancel.Cancel(); });
         var tools = new Grid();
         tools.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });

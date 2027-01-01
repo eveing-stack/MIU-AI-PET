@@ -9,9 +9,9 @@
 
 MIU 是一只住在桌面上的电子猫。点一下，和它聊聊刚冒出来的想法。你忙的时候，它就在一旁安静地打个盹。
 
-**V0.9.1 · Windows 11 x64**　[下载安装包](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.9.1/MIU-AI-PET-V0.9.1-Setup-x64.exe) · [便携版 ZIP](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.9.1/MIU-AI-PET-V0.9.1-Portable-x64.zip) · [源码 ZIP](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.9.1/MIU-AI-PET-V0.9.1-Windows-PublicSource.zip) · [更新说明与 SHA-256](https://github.com/eveing-stack/MIU-AI-PET/releases/tag/windows-v0.9.1)
+**V0.9.2 · Windows 11 x64**　[下载安装包](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.9.2/MIU-AI-PET-V0.9.2-Setup-x64.exe) · [便携版 ZIP](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.9.2/MIU-AI-PET-V0.9.2-Portable-x64.zip) · [源码 ZIP](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.9.2/MIU-AI-PET-V0.9.2-Windows-PublicSource.zip) · [更新说明与 SHA-256](https://github.com/eveing-stack/MIU-AI-PET/releases/tag/windows-v0.9.2)
 
-**本次更新**　MIU 能从日常聊天中记下明确的偏好，在新会话里找到相关内容。现在可以为它搭配耳朵、眼睛和服饰，还能让它在待机时随机做表情。[完整更新日志](CHANGELOG.md#zh)
+**本次更新**　长对话里打字和滚动更流畅。带着聊天小窗拖动 MIU 时，窗口跟随速度独立于角色动画帧率。连续点击时，动作从当前姿势自然衔接。写视频提示词也能留在普通聊天里。[完整更新日志](CHANGELOG.md#zh)
 
 升级前请备份资料。安装版可原地升级。便携版请完整解压到新目录，运行 `MIU-AI-PET.exe`，再通过「备份与换机」迁移资料。两个版本均未签名。可在「设置 → 关于」检查更新。
 

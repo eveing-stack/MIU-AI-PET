@@ -5,6 +5,8 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using System.Media;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace Miu;
 
@@ -14,6 +16,8 @@ internal sealed class PetSounds : IDisposable {
     readonly Dictionary<string,byte[]> clips=new();
     SoundPlayer current;
     bool ambient;
+    int revision;
+    Task playback=Task.CompletedTask;
 
     internal PetSounds(Store settings){
         store=settings;
@@ -37,12 +41,23 @@ internal sealed class PetSounds : IDisposable {
         if(store.Bool("mute")||!store.Bool("petSounds")||!clips.TryGetValue(cue,out var clip))return;
         int volume=Math.Clamp(store.Int("petVolume",85),0,100);
         if(volume==0)return;
-        try{
-            Stop();
-            current=new SoundPlayer(new MemoryStream(WithGain(clip,volume),false));
-            current.Load();current.Play();ambient=idle;
-        }
-        catch(Exception ex)when(ex is InvalidOperationException or IOException or TimeoutException or System.ComponentModel.Win32Exception){}
+        ambient=idle;
+        Queue(clip,volume);
+    }
+    // Serialize SoundPlayer calls off the dispatcher. A newer click supersedes queued cues.
+    void Queue(byte[] clip,int volume){
+        int request=Interlocked.Increment(ref revision);
+        playback=playback.ContinueWith(_=>{
+            if(request!=Volatile.Read(ref revision))return;
+            try{
+                current?.Stop();current?.Dispose();current=null;
+                if(clip==null)return;
+                current=new SoundPlayer(new MemoryStream(WithGain(clip,volume),false));
+                current.Load();
+                if(request==Volatile.Read(ref revision))current.Play();
+            }
+            catch(Exception ex)when(ex is InvalidOperationException or IOException or TimeoutException or System.ComponentModel.Win32Exception){}
+        },TaskScheduler.Default);
     }
 
     // Bundled pet cues use a 44-byte WAVE header and signed 16-bit PCM.
@@ -58,7 +73,7 @@ internal sealed class PetSounds : IDisposable {
     internal void StopIdle(){if(ambient)Stop();}
     internal void Stop(){
         ambient=false;
-        current?.Stop();current?.Dispose();current=null;
+        Queue(null,0);
     }
     public void Dispose(){
         Stop();

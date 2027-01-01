@@ -1,10 +1,48 @@
 # MIU AI PET · 更新日志 / Changelog
 
-[简体中文](#zh) · [English](#en) · [Windows x64](https://github.com/eveing-stack/MIU-AI-PET/releases/tag/windows-v0.9.1)
+[简体中文](#zh) · [English](#en) · [Windows x64](https://github.com/eveing-stack/MIU-AI-PET/releases/tag/windows-v0.9.2)
+
+## [V0.9.2](https://github.com/eveing-stack/MIU-AI-PET/releases/tag/windows-v0.9.2) · 2027-01-01
+
+<a id="zh"></a>
+## 简体中文
+
+### 聊天和输入
+
+- 在桌面小窗里写长草稿时，减少与隐藏的主窗口重复同步。滚动长对话时，优先排版靠近屏幕的消息，向上翻阅仍可查看早先的记录。
+- 在普通聊天里说「给我写一段视频提示词」或「帮我设计海报」会留在当前对话。要交给 Codex，可点小窗菜单里的「转为任务草稿」，或使用 `/codex`、`/design`。
+
+### 拖动和连点
+
+- 拖动桌宠时，聊天小窗同步跟随。窗口移动按显示器在当前分辨率和色深下支持的刷新率单独调度，即使把动画限制在 30 或 60 FPS，拖动也能利用更高的刷新率。实际显示效果取决于 Windows 当前的刷新率和设备负载。
+- 松手时按最后的指针位置落下，保留原有的靠边吸附。连续点击切换表情时，从当前姿势过渡到下一动作。
+
+### 安装与升级
+
+适用于 Windows 11 x64。安装版与便携版均未签名。请先备份资料并退出 MIU。安装版可原地升级。便携版请完整解压到新的可写目录，通过「备份与换机」迁移并核对资料。早期 V0.9.2 测试版与正式版版本号相同，需手动下载并重新安装，或使用新的便携目录。
+
+<a id="en"></a>
+## English
+
+### Chat and typing
+
+- Long drafts in the desktop bubble need fewer updates to the hidden main window. As you scroll, MIU prioritizes messages near the visible area. Scroll up to read earlier messages as usual.
+- Requests such as “Write a video prompt” or “Design a poster” stay in regular chat. To start a Codex task, create a task draft from the bubble menu or use `/codex` or `/design`.
+
+### Dragging and repeated clicks
+
+- The chat bubble moves with MIU. Window movement now follows a separate timer based on the refresh rates supported at the current resolution and color depth. You can keep animations at 30 or 60 FPS while dragging on a faster display. Visible motion depends on your active Windows refresh rate and system load.
+- MIU follows the last pointer position when you let go and still snaps to screen edges. Click several times in a row and each new reaction starts from the current pose.
+
+### Installation and upgrades
+
+Both Windows 11 x64 builds are unsigned. Back up your data and exit MIU. For an installed copy, run the installer to upgrade in place. For a portable copy, extract the ZIP into a new writable folder, transfer your data and verify it there. Earlier V0.9.2 test builds share this version number. Download the release manually and reinstall it or use a new portable folder.
+
+---
 
 ## [V0.9.1](https://github.com/eveing-stack/MIU-AI-PET/releases/tag/windows-v0.9.1) · 2027-01-01
 
-<a id="zh"></a>
+<a id="zh-091"></a>
 ## 简体中文
 
 ### MIU 记住了什么？
@@ -26,7 +64,7 @@
 
 适用于 Windows 11 x64，安装版与便携版均未签名。请先备份资料。安装版可原地升级。便携版请完整解压到新的可写目录，使用「备份与换机」迁移并核对资料。已使用早期 V0.9.1 测试版的用户须手动下载，版本号相同不会触发更新提示。
 
-<a id="en"></a>
+<a id="en-091"></a>
 ## English
 
 ### What does MIU remember?

@@ -2,8 +2,8 @@
   "schema": 1,
   "platform": "windows",
   "stable": {
-    "version": "0.9.1",
-    "zh-CN": "MIU 可以从日常聊天中记下明确偏好，新开会话也能查找相关内容。打开「角色 → 记忆」分章节编辑摘要、试问或撤销自动保存。支持从其他 AI 导入长文。外观工作室新增 9 套穿搭、6 种眼睛和 6 种耳型。48 个表情配有音效，点击和待机随机表情可分别设置。升级前请备份，便携版请解压到新目录。",
-    "en-US": "MIU can remember preferences from daily chats and find them in new conversations. Open Character → Memory to edit sections, test recall, undo automatic saves or import a summary from another assistant. Try nine outfits, six eye styles and six ear shapes. All 48 stickers have sound effects. Set click and idle reactions separately. Back up before updating. Extract the portable ZIP to a new folder."
+    "version": "0.9.2",
+    "zh-CN": "改善长草稿输入和聊天记录滚动。带小窗拖动 MIU 时，窗口移动独立于动画帧率，连续点击时动作衔接更自然。普通聊天里写提示词不再自动打开 Codex 任务草稿，需要派发时可手动转为任务。升级前请备份，便携版请解压到新目录。",
+    "en-US": "Type and scroll more smoothly in long chats. Drag MIU and the chat bubble independently of the animation frame rate. Repeated clicks blend into the next pose. Prompt requests stay in chat unless you choose to create a Codex task. Back up before upgrading. Extract the portable ZIP to a new folder."
   }
 }

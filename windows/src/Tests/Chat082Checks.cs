@@ -26,6 +26,11 @@ static partial class Release082Checks
         d.Select("聊天");e.Dispatch("bubble");await Task.Delay(380);
         var bubble=e.bubble;
         var edit=Find<TextBox>(d,"消息草稿");
+        bubble.Draft.Text=new string('测',31990);
+        bubble.Draft.Select(42,2);bubble.Draft.SelectedText="中文\r\n🎬";
+        Check(edit.Text==bubble.Draft.Text&&edit.Text.Contains("中文\r\n🎬"),"Long multiline edit mirrors in both windows");
+        d.Hide();bubble.Draft.AppendText("新字");d.Show();
+        Check(edit.Text==bubble.Draft.Text&&edit.Text.EndsWith("新字"),"Hidden editor catches up before debounce");
         edit.Text="接下来要写的小故事";await Task.Delay(670);
         Check(bubble.Draft.Text==edit.Text&&new Books(e.S).LoadDraft(sid)==edit.Text,"Typed draft mirrored and persisted after debounce");
         Check(b.Read("select value from miu_chat_view where key="+Db.Q("draft:"+sid)).Single()[0].IndexOf("小故事",StringComparison.Ordinal)<0,"No plaintext in draft store");
@@ -85,5 +90,14 @@ static partial class Release082Checks
         Check(Find<Button>(d,"继续生成").IsVisible&&b.Incomplete(sid,b.TailRows(sid,1)[0][3]),"Partial saved and resume action visible");
         b.DeleteConversation(sid);
         Check(!b.FindMessages("朱雀星桥",true,0).Any()&&b.LoadDraft(sid)=="","Delete cleans matching indexes and draft");
+        e.S.S["chat"]="";e.Mode="Chat";
+        foreach(string request in new[]{"给我视频提示词","帮我生成视频提示词","给我做一段视频提示词","请设计海报 prompt","帮我生成视频，不要发给 Codex"}){
+            await e.Chat(request,composerSend:true);
+            Check(!Application.Current.Windows.OfType<Bridge326>().Any(),"Stay in chat: "+request);
+        }
+        e.OpenTask326("手动创建测试草稿",true);
+        var bridge=Application.Current.Windows.OfType<Bridge326>().Single();
+        Check(bridge.IsVisible,"Explicit Codex draft still opens");
+        bridge.Close();
     }
 }

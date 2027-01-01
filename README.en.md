@@ -9,9 +9,9 @@
 
 MIU is a little digital cat that lives on your desktop. Click to talk through an idea. When you get back to work, MIU settles in for a nap.
 
-**V0.9.1 · Windows 11 x64** · [Download installer](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.9.1/MIU-AI-PET-V0.9.1-Setup-x64.exe) · [Portable ZIP](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.9.1/MIU-AI-PET-V0.9.1-Portable-x64.zip) · [Source ZIP](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.9.1/MIU-AI-PET-V0.9.1-Windows-PublicSource.zip) · [Release notes and SHA-256](https://github.com/eveing-stack/MIU-AI-PET/releases/tag/windows-v0.9.1)
+**V0.9.2 · Windows 11 x64** · [Download installer](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.9.2/MIU-AI-PET-V0.9.2-Setup-x64.exe) · [Portable ZIP](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.9.2/MIU-AI-PET-V0.9.2-Portable-x64.zip) · [Source ZIP](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.9.2/MIU-AI-PET-V0.9.2-Windows-PublicSource.zip) · [Release notes and SHA-256](https://github.com/eveing-stack/MIU-AI-PET/releases/tag/windows-v0.9.2)
 
-**What’s new**　MIU can remember preferences you share in daily chats and look up relevant details in a new conversation. Mix outfits, choose ears and eyes, and let MIU surprise you with a sticker while idle. [Full changelog](CHANGELOG.md#en)
+**What’s new**　Type and scroll more smoothly in long conversations. Drag MIU and the chat bubble together, even with a lower animation frame rate. Repeated clicks now blend into the next pose. Requests for video prompts stay in chat. [Full changelog](CHANGELOG.md#en)
 
 Back up your data first. Use the installer for an in-place update. For portable use, extract the entire ZIP into a new folder, run `MIU-AI-PET.exe` and transfer your data. Both builds are unsigned. Check for updates in **Settings → About**.
 

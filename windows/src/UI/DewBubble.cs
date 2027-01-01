@@ -32,12 +32,14 @@ internal sealed class DewBubble : Border {
         SetResourceReference(BackgroundProperty,mine?"dewOut":"dewIn");
         SetResourceReference(BorderBrushProperty,"dewEdge");
         light.Children.Add(drift);light.Children.Add(pointer);
-        IsVisibleChanged+=(_,_)=>Animate();
+        // A clipped row is still IsVisible in WPF. Only the hovered highlight needs a clock.
+        MouseEnter+=(_,_)=>Animate();
+        MouseLeave+=(_,_)=>Animate();
         Unloaded+=(_,_)=>drift.BeginAnimation(TranslateTransform.XProperty,null);
     }
 
     void Animate(){
-        if(!IsVisible||!BubbleMotion.Enabled){
+        if(!IsMouseOver||!IsVisible||!BubbleMotion.Enabled){
             drift.BeginAnimation(TranslateTransform.XProperty,null);
             return;
         }

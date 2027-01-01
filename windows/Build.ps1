@@ -54,6 +54,10 @@ try {
     $inputFile.Dispose()
 }
 
+# Keep the managed identity aligned when reusing the V0.9.1 runtime.
+$deps = Join-Path $app 'MIU-AI-PET.deps.json'
+[IO.File]::WriteAllText($deps, [IO.File]::ReadAllText($deps).Replace('MIU-AI-PET/0.9.1','MIU-AI-PET/0.9.2'))
+
 # Fill just two fixed title paths and the static fallback, leaving the checkout untouched.
 Copy-Item -LiteralPath $source -Destination $work -Recurse
 $ui = Join-Path $work 'src/UI'

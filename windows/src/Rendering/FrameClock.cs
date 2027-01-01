@@ -16,10 +16,11 @@ sealed class FrameClock : WaitHandle
     readonly RegisteredWaitHandle registration;
     readonly Dispatcher dispatcher;
     readonly Action step,advance;
+    readonly DispatcherPriority priority;
     volatile bool ended;
     int queued;
-    internal FrameClock(Dispatcher target,Action callback){
-        dispatcher=target;step=callback;advance=Advance;
+    internal FrameClock(Dispatcher target,Action callback,DispatcherPriority priority=DispatcherPriority.Background){
+        dispatcher=target;step=callback;advance=Advance;this.priority=priority;
         SafeWaitHandle=CreateWaitableTimerExW(IntPtr.Zero,null,2,0x100002);
         // Visible steps are at most 100 ms apart (200 ms while display output is paused).
         // A lost one-shot signal must never leave a visible pet frozen until the next user input.
@@ -27,7 +28,8 @@ sealed class FrameClock : WaitHandle
     }
     void Signal(object state,bool timedOut){
         if(ended||dispatcher.HasShutdownStarted||Interlocked.Exchange(ref queued,1)!=0)return;
-        dispatcher.BeginInvoke(DispatcherPriority.Render,advance);
+        // A slow outfit must not queue the next frame ahead of pending keyboard and mouse input.
+        dispatcher.BeginInvoke(priority,advance);
     }
     void Advance(){
         Interlocked.Exchange(ref queued,0);

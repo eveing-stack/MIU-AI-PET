@@ -122,14 +122,14 @@ sealed partial class Vault {
             var identity=Permissions326.Digest(manifest,version,checksums);
             if(expectedIdentity!=null&&identity!=expectedIdentity)throw new IOException(WorkView.L("文件已改变，请重新预览。","The file changed. Preview it again."));
             var options=new JsonDocumentOptions{AllowDuplicateProperties=false,MaxDepth=12};
-            var man=JsonNode.Parse(manifest,null,options);var ver=JsonNode.Parse(version,null,options);if(U.S(man,"app")!="MIU AI PET"||U.S(man,"version") is not ("3.0.0" or "3.0.1" or "3.2.5" or "3.2.6" or "3.2.7" or "3.2.8" or "3.3.0" or "0.8.0" or "0.8.1" or "0.8.2" or "0.9.0" or Program.Version)||U.S(ver,"software")!=U.S(man,"version")||U.I(man,"schema",0)!=1||U.I(ver,"database",0)!=1||U.S(man,"resources")!=(U.S(man,"version") is "0.9.0" or Program.Version?"MIU-V3-RT":"MIU-V2-HD")||U.I(ver,"format",0)!=1||U.I(man,"database",0)!=1)throw new IOException("备份版本不兼容");
+            var man=JsonNode.Parse(manifest,null,options);var ver=JsonNode.Parse(version,null,options);if(U.S(man,"app")!="MIU AI PET"||U.S(man,"version") is not ("3.0.0" or "3.0.1" or "3.2.5" or "3.2.6" or "3.2.7" or "3.2.8" or "3.3.0" or "0.8.0" or "0.8.1" or "0.8.2" or "0.9.0" or "0.9.1" or Program.Version)||U.S(ver,"software")!=U.S(man,"version")||U.I(man,"schema",0)!=1||U.I(ver,"database",0)!=1||U.S(man,"resources")!=(U.S(man,"version") is "0.9.0" or "0.9.1" or Program.Version?"MIU-V3-RT":"MIU-V2-HD")||U.I(ver,"format",0)!=1||U.I(man,"database",0)!=1)throw new IOException("备份版本不兼容");
             var sums=new Dictionary<string,string>();foreach(var line in checksums.Split('\n',StringSplitOptions.RemoveEmptyEntries)){var a=line.TrimEnd('\r').Split("  ",2);if(a.Length!=2||!StorageMedia326.HashName(a[0])||!sums.TryAdd(a[1],a[0]))throw new IOException("校验清单无效");}
             var entries=(man["files"] as JsonArray??throw new IOException("无资源清单")).Select(n=>n.ToString()).ToArray();if(entries.Length!=sums.Count||!entries.ToHashSet().SetEquals(sums.Keys)||!sums.Keys.ToHashSet().SetEquals(names.Where(n=>allowed.Contains(n)||AppearanceFile(n)||Sticker(n)||Original(n)||Output(n))))throw new IOException("资源清单不一致");
-            bool living=U.S(man,"version") is "3.2.8" or "3.3.0" or "0.8.0" or "0.8.1" or "0.8.2" or "0.9.0" or Program.Version;
+            bool living=U.S(man,"version") is "3.2.8" or "3.3.0" or "0.8.0" or "0.8.1" or "0.8.2" or "0.9.0" or "0.9.1" or Program.Version;
             if(!living&&entries.Any(n=>n==Companion||n==State||Sticker(n))||U.S(man,"kind") is not ("完整" or "换机")&&entries.Any(Sticker)||living&&U.S(man,"kind")=="完整"&&(!entries.Contains(Registry)||!cfg.All(entries.Contains)))throw new IOException("完整备份的伙伴清单不一致");
             string kind=U.S(man,"kind");
             if(!Types.Contains(kind)&&kind!="换机"||kind=="换机"&&(!entries.Contains(Registry)||!cfg.All(entries.Contains)))throw new IOException("备份范围不完整");
-            if(entries.Any(AppearanceFile)&&(U.S(man,"version") is not ("0.9.0" or Program.Version)||kind is not ("完整" or "换机")))
+            if(entries.Any(AppearanceFile)&&(U.S(man,"version") is not ("0.9.0" or "0.9.1" or Program.Version)||kind is not ("完整" or "换机")))
                 throw new IOException("外观资源超出备份范围");
             var declared=Choose(kind);
             if(entries.Any(n=>allowed.Contains(n)&&!declared.Contains(n))||

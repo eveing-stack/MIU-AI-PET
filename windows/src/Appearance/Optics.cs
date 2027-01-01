@@ -65,11 +65,12 @@ internal sealed class Optics : IDisposable
         try{return new Optics();}
         catch(Exception ex)when(DeviceError(ex)){return null;}
     }
-    internal int Paint(IntPtr hwnd,int size,int width,int height,Look l,Pose m,double zoom,int samples)
-    {
-        Uniform.Pack(handle,OpticsLighting,size,size,l,m,-1,zoom,samples);
-        return PaintMiu90(handle,hwnd,size,width,height,Uniform.Values);
-    }
+    internal void PrepareDesktop(int size,Look look,Pose pose,int samples)=>
+        Uniform.Pack(handle,OpticsLighting,size,size,look,pose,-1,1,samples);
+    internal int PresentDesktop(IntPtr hwnd,int size,int width,int height)=>
+        PaintMiu90(handle,hwnd,size,width,height,Uniform.Values);
+    [DllImport(Dll),DefaultDllImportSearchPaths(Local)] static extern int MirrorMiu92(IntPtr p,int size,IntPtr pixels,int stride);
+    internal int Mirror(int size,IntPtr pixels,int stride)=>MirrorMiu92(handle,size,pixels,stride);
     public int Draw(int w,int h,Look l,Pose m,int bg,double zoom,IntPtr output=default,int stride=0,int samples=Samples)
     {
         if(!Ready)throw new ObjectDisposedException(nameof(Optics));

@@ -34,15 +34,15 @@ using Forms = System.Windows.Forms;
 [assembly: AssemblyCompany("EVEING")]
 [assembly: AssemblyCopyright("© 2026 EVEING")]
 
-[assembly: AssemblyVersion("0.9.1.0")]
+[assembly: AssemblyVersion("0.9.2.0")]
 
-[assembly: AssemblyFileVersion("0.9.1.0")]
+[assembly: AssemblyFileVersion("0.9.2.0")]
 
 namespace Miu {
 
 static class Program {
 
-    internal const string Version = "0.9.1";
+    internal const string Version = "0.9.2";
 
     const string Edition = "Living Companion";
 

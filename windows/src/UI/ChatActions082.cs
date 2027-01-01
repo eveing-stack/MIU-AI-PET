@@ -25,28 +25,38 @@ sealed partial class Desk
         }catch(Exception){ChatNotice(L("草稿暂未保存到本机。","Could not save this draft on this PC."));}
     }
 
-    internal void SetDraft082(string sid,string text,TextBox sender=null)
+    internal void SetDraft082(string sid,string text,TextBox sender=null,TextChangedEventArgs edit=null)
     {
         var draft=DraftFor(sid);
-        bool changed=draft.Text!=text;
+        var previous=draft.Text;
+        bool changed=previous!=text;
         draft.Text=text;
         if(changed){
             dirtyDraft082=sid;
             if(saveDraft082==null){
                 saveDraft082=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(420)};
-                saveDraft082.Tick+=(_,_)=>FlushDraft082();
+                saveDraft082.Tick+=(_,_)=>{SyncEditors082();FlushDraft082();};
             }
             saveDraft082.Stop();
             if(text.Length==0)FlushDraft082();else saveDraft082.Start();
         }
         if(e.Books.Session!=sid)return;
+        // Keep the shared draft current, but avoid laying out a hidden editor on every key.
+        if(sender!=null&&text.Length!=0&&changed&&
+           (sender==conversationEditor?e.bubble?.Draft.IsVisible!=true:conversationEditor?.IsVisible!=true))return;
         void Mirror(TextBox box){
             if(box==null||box==sender||box.Text==text)return;
-            box.Text=text;box.CaretIndex=text.Length;
+            if(edit?.Changes.Count==1&&box.Text==previous){
+                var change=edit.Changes.First();
+                box.Select(change.Offset,change.RemovedLength);
+                box.SelectedText=text.Substring(change.Offset,change.AddedLength);
+            }else box.Text=text;
+            box.CaretIndex=text.Length;
         }
         if(CurrentChat(sid))Mirror(conversationEditor);
         Mirror(e.bubble?.Draft);
     }
+    internal void SyncEditors082()=>SetDraft082(e.Books.Session,SavedDraft082());
     internal string SavedDraft082()=>DraftFor(e.Books.Session).Text;
     internal void SwitchDraft082(string sid)
     {

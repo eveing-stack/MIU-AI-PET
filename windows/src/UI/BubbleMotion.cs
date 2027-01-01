@@ -96,6 +96,7 @@ sealed partial class CompanionBubble {
             surface.Children.Add(pearl);
         }
     }
+    Size dotSize;
     void PointToPet(){
         var hwnd=new WindowInteropHelper(this).Handle;
         if(hwnd==IntPtr.Zero||!PetGeometry(out var pet,out _)||!Win.GetWindowRect(hwnd,out var box))return;
@@ -105,9 +106,13 @@ sealed partial class CompanionBubble {
         bool side=Math.Abs(x-.5)>Math.Abs(y-.5);
         double ax=side?(x<.5?0:1):Math.Clamp(x,.22,.78);
         double ay=side?Math.Clamp(y,.22,.78):(y<.5?0:1);
-        surface.RenderTransformOrigin=new Point(ax,ay);
+        var pivot=new Point(ax,ay);
         bool visible=anchorPet?.IsVisible==true&&(x<0||x>1||y<0||y>1);
-        near.Visibility=far.Visibility=visible?Visibility.Visible:Visibility.Hidden;
+        var dots=visible?Visibility.Visible:Visibility.Hidden;
+        if(surface.RenderTransformOrigin==pivot&&near.Visibility==dots&&dotSize==RenderSize)return;
+        dotSize=RenderSize;
+        surface.RenderTransformOrigin=pivot;
+        near.Visibility=far.Visibility=dots;
         void Dot(Ellipse p,double edge,double offset){
             double left=side?(ax==0?edge:Width-edge):ax*Width+offset;
             double top=side?ay*Height+offset:(ay==0?edge:Height-edge);

@@ -67,9 +67,13 @@ struct Optics : Appearance {
     ComPtr<ID3D11Texture2D> texture;
     ComPtr<ID3D11RenderTargetView> desktopTarget;
     UINT sharedWidth=0, windowWidth=0, windowHeight=0, busyFrames=0;
+    // Reuse a completed desktop frame for the WPF portraits. Never stall on GPU readback.
+    ComPtr<ID3D11Texture2D> portrait;
+    bool capture=false,queued=false;
     HANDLE frameReady=nullptr;
     void releaseChain(){
         if(frameReady){CloseHandle(frameReady);frameReady=nullptr;}
+        portrait.Reset();capture=queued=false;
         desktopTarget.Reset();texture.Reset();desktop.Reset();
     }
     void detach(){
@@ -305,10 +309,33 @@ API int PaintMiu90(Optics* r,HWND hwnd,UINT size,UINT w,UINT h,const float* data
         r->detach();return -1;
     }
     if(!r->render(size,size,data,r->desktopTarget.Get()))return -1;
+    if(r->capture&&r->portrait){
+        r->ctx->CopyResource(r->portrait.Get(),r->texture.Get());
+        r->queued=true;r->capture=false;
+    }
     HRESULT hr=r->desktop->Present(0,DXGI_PRESENT_DO_NOT_WAIT);
     if(hr==DXGI_ERROR_WAS_STILL_DRAWING&&++r->busyFrames<180)return 0;
     r->busyFrames=0;
     if(FAILED(hr)){r->detach();return -1;}
+    return 1;
+}
+API int MirrorMiu92(Optics* p,UINT size,BYTE* pixels,UINT stride){
+    if(!p||!p->texture||!pixels||size!=p->sharedWidth||size<32||size>1024||stride<size*4)return -1;
+    if(!p->portrait){
+        D3D11_TEXTURE2D_DESC d={};
+        p->texture->GetDesc(&d);
+        if(d.Width!=size||d.Height!=size)return -1;
+        d.Usage=D3D11_USAGE_STAGING;d.BindFlags=0;d.MiscFlags=0;d.CPUAccessFlags=D3D11_CPU_ACCESS_READ;
+        if(FAILED(p->device->CreateTexture2D(&d,nullptr,p->portrait.GetAddressOf())))return -1;
+    }
+    if(!p->queued){p->capture=true;return 0;}
+    D3D11_MAPPED_SUBRESOURCE m={};
+    HRESULT hr=p->ctx->Map(p->portrait.Get(),0,D3D11_MAP_READ,D3D11_MAP_FLAG_DO_NOT_WAIT,&m);
+    if(hr==DXGI_ERROR_WAS_STILL_DRAWING)return 0;
+    if(FAILED(hr))return -1;
+    for(UINT y=0;y<size;y++)memcpy(pixels+y*stride,(BYTE*)m.pData+y*m.RowPitch,size*4);
+    p->ctx->Unmap(p->portrait.Get(),0);
+    p->queued=false;p->capture=true;
     return 1;
 }
 API void CloseOptics(Optics* p){delete p;}
