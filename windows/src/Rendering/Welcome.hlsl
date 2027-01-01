@@ -295,7 +295,7 @@ float4 environment(float4 position:SV_Position):SV_Target{
     float3 right=float3(cos(azimuth),0,-sin(azimuth));
     float3 ray=normalize(-eye+q.x*right+q.y*cross(facing,right));
     float2 at=eye.xy-eye.z*ray.xy/min(-.001,ray.z);
-    float4 actor=trace(at,ray);
+    float4 actor=trace(at,ray,true);
     return float4(actor.rgb*actor.rgb,actor.a);
 }
 

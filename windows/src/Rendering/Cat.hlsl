@@ -1,29 +1,5 @@
 // EVEING • MIU studio optics. Camera looks down -Z. All rays and materials remain procedural.
-cbuffer Frame:register(b1){
-    float width,height,time,zoom;
-    float yaw,pitch,roll,stretch;
-    float2 shift; float leftEar,rightEar;
-    float blink,expression; float2 gaze;
-    float shell,ears,visor,background;
-    float4 bodyColor,earColor,glassColor,eyeColor,ringColor;
-    float shellRough,shellCoat,glow,ambient;
-    float thickness,ior,dispersion,frost;
-    float reflectivity,bloom,pulse,samples;
-    float4 light[6];
-    float2 pick; float offsetY,reuseHistory;
-    float smile,sleeping,thinking,heart;
-    float breath,rotation,environmentPower,jitter;
-    float shellDepth,shellIor,earDepth,earIor;
-    float bodyClarity,bodyDispersion,earDispersion,earRough;
-    float4 innerColor,eyeTop;
-    float metal,transparency,pulseDepth,shine;
-    float shadePower,shadeSoft,shadeSize,quality;
-    float wide,wink,scowl,blush;
-    float voice,joy,celebration,scanning;
-    float listening,sadness,surprise,greeting;
-    float shadowLevel,reflectLevel,refractLevel,particleLevel;
-    float bloomLevel,facePower,boot,drift;
-}
+#include "Appearance.hlsli"
 float4 VS(uint id:SV_VertexID):SV_Position {
     return float4(id==2?3:-1,id==1?3:-1,0,1);
 }
@@ -214,7 +190,11 @@ float starSdf(float2 p){
     return (q.x+q.y)*(q.x+q.y)-1;
 }
 float3 eye(float2 p,float side){
-    p-=float2(.345+.063*gaze.x,.005+.067*gaze.y);
+    float2 center=float2(.345*HatTint091.w,.005);
+    float2 localEye=(p-center)/ShirtTint091.w;
+    float2 gridEye=localEye+float2(.063*gaze.x*(side-1),0)/ShirtTint091.w;
+    float2 target=float2(.063*gaze.x*side,.067*gaze.y)/ShirtTint091.w;
+    p=gridEye-target;
     float closing=max(blink,side>0?wink:0);
     p=turn(p,scowl*.40);
     float open=(1-closing)*saturate(1-.82*smile-.90*sleeping-.41*sadness-.18*max(0,scowl)-saturate(-scowl*side)*.5);
@@ -222,9 +202,41 @@ float3 eye(float2 p,float side){
     p+=thinking*float2(.022,-.029);
     float2 radii=float2(.082-.012*wide+.026*smile+.022*sleeping+.021*(side>0?wink:0),lerp(.010,.131,open));
     radii*=1+.20*surprise+.05*listening*cos(time*5);
+    float style=Style091.x;
+    float2 cell=0;
+    float spacing=(style==1?.027:.036)*Style091.z;
+    float focus=saturate(1-2*(sleeping+sadness+scowl+heart+celebration+surprise+thinking+voice+listening+scanning));
+    float like=max(heart,Eyes091.y==2?focus:0);
+    float arc=max(smile,Eyes091.y==1?focus:0);
+    if(style==1||style==2){
+        float2 grid=gridEye/spacing;
+        cell=grid-round(grid);
+        p=turn(round(grid)*spacing-target,scowl*.40)+thinking*float2(.022,-.029);
+        bend+=.095*max(0,arc-smile);
+        radii.x+=.032+.046*arc;
+        radii.y=max(spacing*.57,radii.y*(1-.85*arc));
+    }
+    if(style==4){
+        bend+=.062-.085*sadness-.053*sleeping;
+        radii=float2(.131,.013+.01*open);
+    }
+    if(style==5){
+        radii=float2(.031+.016*listening,.015+open*.023);
+        p.y=sign(p.y)*max(0,abs(p.y)-open*(.059+.029*voice*sin(time*13)+.025*thinking*sin(time*7+side)));
+        p.x=sign(p.x)*max(0,abs(p.x)-.039*closing);
+    }
     float2 q=float2(p.x/radii.x,(p.y+bend*(sq(p.x/radii.x)-.52))/radii.y);
     float d=length(q);
-    if(heart>.001)d=lerp(d,1+heartSdf(p/float2(.22,.21))*1.95,heart*(1-closing));
+    if(like>.001){
+        float h=heartSdf(p/float2(.22,.21));
+        if(Eyes091.y==2&&heart<.01)h=abs(h)-.103;
+        d=lerp(d,1+h*1.95,like*(1-closing));
+    }
+    if(Eyes091.z>.01){
+        float2 v=p*float2(side,1);
+        float check=abs(v.y-((v.x<-.03)?-.87:1.13)*(v.x+.03)+.061);
+        d=lerp(d,max(abs(v.x)/.125,check/.027),Eyes091.z*(1-closing));
+    }
     if(celebration>.001)d=lerp(d,1+starSdf(turn(p,.17*sin(time*6))/float2(.151,.171)),celebration*(1-closing));
     float3 ice=lerp(eyeColor.rgb,float3(1,.21,.43),heart);
     ice=lerp(ice,float3(1,.64,.082),celebration);
@@ -234,12 +246,30 @@ float3 eye(float2 p,float side){
     core=lerp(core,ice*1.12,smoothstep(.86,1,d));
     float feather=clamp(.60/(min(width,height)*zoom*min(radii.x,radii.y)),.012,.25);
     float3 c=linearize(core)*(1-smoothstep(1-feather,1+feather,d));
-    c+=float3(1,1,1)*(1-smoothstep(.013,.017,length(p-float2(-.024*side,.059))))*smoothstep(.45,1,open);
+    if(style==0)c+=float3(1,1,1)*(1-smoothstep(.013,.017,length(p-float2(-.024*side,.059))))*smoothstep(.45,1,open);
     float2 halo=p/(float2(.135,.081+.107*open)*eyeTop.w);
     float spread=gauss(halo*1.55);
     if(bloomLevel>1)spread+=.062*gauss(halo*.72);
     c+=bloom*linearize(ice)*float3(.37,.31,.86)*spread;
     c+=bloom*linearize(ice)*.30*band(d-1,.073)+.38*band(d-.964,.026);
+    if(style==1||style==2){
+        float radius=(style==1?length(cell):max(abs(cell.x),abs(cell.y)));
+        float size=(style==1?.327:.391)*Style091.w;
+        float pixels=spacing*min(width,height)*zoom*.39;
+        float aa=clamp(.29/max(.1,pixels),.035,.22);
+        float diode=1-smoothstep(size-aa,size+aa,radius);
+        float lit=1-smoothstep(.91,1.09,d);
+        float3 led=linearize(lerp(ice,top,.24+.28*saturate(q.y)));
+        float cover=lerp(.55,diode,smoothstep(.89,2.15,pixels));
+        c=led*(lit*(2.12*cover+.026*bloom)+bloom*.19*spread);
+    }else if(style==3){
+        float iris=length(q*float2(.88,1));
+        float3 ring=linearize(ice)*(.14+.27*sq(sin(atan2(q.y,q.x)*16+iris*7)));
+        ring*=smoothstep(.36,.55,iris)*(1-smoothstep(.9,1.14,iris));
+        ring+=linearize(ice)*(1.6*band(iris-.94,.12)+.9*band(iris-.45,.055)+bloom*.21*spread);
+        ring+=1.45*gauss((q-float2(-.31*side,.47))/.19)+.63*gauss((q-float2(.34*side,-.40))/.096);
+        c=lerp(c,ring,open*(1-max(like,celebration)));
+    }
     if(side>0&&sadness>.01){
         float phase=frac(time*.71);
         c+=linearize(ice)*gauss((p-float2(.093,-.09-.16*phase*phase))/float2(.018,.027))*sin(phase*3.14159)*sadness;
@@ -339,10 +369,63 @@ float3 face(float3 p,float3 normal,float3 substrate,float border,float f){
 }
 
 // Tapered ellipsoid with a rounded triangular profile. Trace only inside the bounding interval.
-float earField(float3 p){
+float2 tip091(float side){return side<0?EarTips091.xz:EarTips091.yw;}
+float earAngle091(float side){
+    float base=Style091.y==3?.195:Style091.y==4?1.025:Style091.y==5?.78:.507;
+    if(Extras091.x>=8)base-=Style091.y==2?.366:Style091.y==4?.291:Style091.y==5?.182:0;
+    float bend=(side<0?leftEar:rightEar);
+    return base+Ears091.y*.25+bend*(.35+Ears091.w)+(Style091.y==5?tip091(side).x:0);
+}
+float3 earSpace091(float3 p,float side){
+    float2 tip=tip091(side);
+    if(Style091.y==5)p.yz=turn(p.yz,-tip.y);
+    else{
+        // Inverse bend. Fix the socket; allow the tip to trail in depth as well as sideways.
+        float h=max(0,p.y-.105*Ears091.x);
+        float u=saturate(h/(Ears091.x*(Style091.y==3?.95:Style091.y==1?.42:.61)));
+        float2 curve=tip*u*(1.6-.6*u);
+        p.xz-=h*curve;
+        p.y+=.63*h*dot(curve,curve);
+    }
+    p.y/=Ears091.x;
+    p.z+=p.y*Ears091.z*.35;
+    if(Style091.y==2){
+        float fold=max(p.y-.29,0);
+        p.x-=.84*fold;
+        p.z-=fold*.81;
+    }
+    if(Style091.y==3)p.x-=p.y*p.y*(.07+.12*Ears091.w*(leftEar+rightEar));
+    return p;
+}
+float earField(float3 p,float side){
+    p=earSpace091(p,side);
+    float type=Style091.y;
+    float3 r=p-float3(0,.21,0);
+    if(type==1)return (length(r/float3(.32,.325,.216))-1)*.134;
+    if(type==2){
+        float3 ab=float3(.22,-.079,.255);
+        float3 q=p-float3(0,.275,0);
+        float3 tip=q-ab*saturate(dot(q,ab)/dot(ab,ab));
+        float bent=(length(tip/float3(.144,.136,.106))-1)*.049;
+        float root=(length(r/float3(.293,.24,.19))-1)*.084;
+        return min(root,bent);
+    }
+    if(type==3)return (length((p-float3(0,.4,0))/float3(.19,.663,.155))-1)*.093;
+    if(type==4)return (length(float3(p.x/(.249-.136*p.y),(p.y-.195)/.595,p.z/.126))-1)*.083;
+    if(type==5){
+        float3 q=abs(r)-float3(.223-.162*r.y,.366,.097);
+        float wing=length(max(q,0))+min(max(q.x,max(q.y,q.z)),0)-.042;
+        float hinge=length(float2(length(p.xy)-.202,max(0,abs(p.z)-.137)))-.036;
+        return min(wing,hinge)*.58;
+    }
     float v=(p.y-.21)/.49;
     float w=.339*clamp(1-.54*v,.415,1.32);
-    return (length(float3(p.x/w,v,p.z/(w*.69)))-1)*min(w*.585,.17);
+    return (length(float3(p.x/w,v,p.z/(w*.69)))-1)*min(w*.585,.17)*min(Ears091.x,1);
+}
+float3 earRoot091(float side){
+    float lift=earLift091();
+    float seat=Style091.y==0?.36*lift:-.38*lift;
+    return float3(side*(.49+.19*lift),.407+lift,-.122+seat);
 }
 float3 earBasis(float3 p,float side,float angle){
     p.x*=side;
@@ -350,24 +433,25 @@ float3 earBasis(float3 p,float side,float angle){
     return p;
 }
 float traceEar(float3 ro,float3 rd,float side,out float3 coord,out float3 normal){
-    float angle=.507+(side<0?leftEar:rightEar);
-    float3 o=earBasis(ro-float3(side*.49,.407,-.122),side,angle);
+    float angle=earAngle091(side);
+    float3 o=earBasis(ro-earRoot091(side),side,angle);
     float3 d=earBasis(rd,side,angle);
-    float3 q=o-float3(0,.21,0);
-    float t=-dot(q,d), disc=.265-dot(q,q)+t*t;
+    float3 q=o-float3(0,(Style091.y==3?.40:.21)*Ears091.x,0);
+    float bound=(Style091.y==3?.933:Style091.y==4?.725:.619)*max(1,Ears091.x);
+    float t=-dot(q,d), disc=bound*bound-dot(q,q)+t*t;
     coord=normal=0;
     if(disc<0)return 1e3;
     float limit=t+sqrt(disc);
     t-=sqrt(disc);
     [loop]for(int i=0;i<52 && t<limit;i++){
         float3 p=o+d*t;
-        float distance=earField(p);
+        float distance=earField(p,side);
         if(distance<.00015){
             coord=p;
             float2 e=float2(.001,0);
-            float3 n=normalize(float3(earField(p+e.xyy)-earField(p-e.xyy),
-                                     earField(p+e.yxy)-earField(p-e.yxy),
-                                     earField(p+e.yyx)-earField(p-e.yyx)));
+            float3 n=normalize(float3(earField(p+e.xyy,side)-earField(p-e.xyy,side),
+                                     earField(p+e.yxy,side)-earField(p-e.yxy,side),
+                                     earField(p+e.yyx,side)-earField(p-e.yyx,side)));
             n.xy=turn(n.xy,-angle);
             n.x*=side;
             normal=world(n);
@@ -378,12 +462,20 @@ float traceEar(float3 ro,float3 rd,float side,out float3 coord,out float3 normal
     return 1e3;
 }
 float3 earShade(float3 p,float3 n,float ao,float side,float3 rd){
-    float angle=.507+(side<0?leftEar:rightEar);
+    float angle=earAngle091(side);
     float f=pow(1-saturate(n.z),3.2);
     float3 c=ears==1||ears==4?crystal(p,earBasis(rd,side,angle),n,earColor.rgb,f,earColor.w,ao,side,angle):ceramic(earColor.rgb,n,ears,f,ao,true);
+    p=earSpace091(p,side);
+    float type=Style091.y;
     float y=(p.y-.368)/.206;
     float2 v=float2(p.x/(.121*clamp(1-.18*y,.67,1.3)),y);
-    float d=length(v);
+    if(type==1)v=float2(p.x/.176,(p.y-.296)/.141);
+    if(type==2)v=float2(p.x/.16,(p.y-.235)/.128);
+    if(type==3)v=float2(p.x/.103,(p.y-.536)/.401);
+    if(type==4)v=float2(p.x/(.141-.071*p.y),(p.y-.367)/.283);
+    if(type==5)v=float2(p.x/.101,(p.y-.326)/.201);
+    float d=type==5?max(abs(v.x),abs(v.y)):length(v);
+    if(type==5)c*=.51+.39*smoothstep(.054,.085,abs(frac(p.y*12)-.5));
     float edge=1-d;
     c*=.89;
     float3 inner=lerp(float3(.003,.027,.212),float3(.036,.38,1),saturate(.46+.54*y));
@@ -460,8 +552,89 @@ float4 sparks(float2 uv){
     }
     return fx;
 }
-float4 actor(float2 screen,float3 ray,float4 backdrop){
-    float3 ro=float3(screen-shift+float2(0,.076),0)-3*ray;
+Texture2D<float4> wardrobeColor:register(t6);
+Texture2D<float> wardrobeZ:register(t7);
+#if defined(MIU_FILM) || defined(MIU_STAGE)
+Texture2D<float4> reflectionColor:register(t8);
+Texture2D<float> reflectionZ:register(t9);
+#endif
+SamplerState clothSampler:register(s2);
+Texture2D<float> garmentDepth:register(t10);
+SamplerComparisonState shadeSampler:register(s3);
+// Keep shadow texels locked to the key light as the pet rotates and cloth folds.
+float3 garmentLight(float3 p){
+    float3 l=light[0].xyz;
+    float3 right=normalize(cross(abs(l.y)>.99?float3(0,0,1):float3(0,1,0),l));
+    return float3(float2(dot(right,p),dot(cross(l,right),p))*.55,.5-dot(l,p)/5);
+}
+float fabricShadow(float3 p,float3 normal){
+    if(shadowLevel<.5||light[0].w<=0||background==-2)return 0;
+    float3 map=garmentLight(p+normal*.005);
+    map.xy=.5+map.xy*float2(.5,-.5);
+    float facing=saturate(dot(normal,light[0].xyz));
+    float radius=lerp(.0011,.0049,light[1].w);
+    map.z-=(.005+.019*(1-facing))/5;
+    float sum=0;
+    float2 tap=float2(radius,0);
+    int count=shadowLevel>1?12:6;
+    [loop]for(int i=0;i<count;i++){
+        float2 uv=map.xy+tap*sqrt((i+.5)/count);
+        sum+=garmentDepth.SampleCmpLevelZero(shadeSampler,uv,map.z);
+        tap=float2(-.73737*tap.x-.67549*tap.y,.67549*tap.x-.73737*tap.y);
+    }
+    return (1-sum/count)*smoothstep(.06,.47,facing)*saturate(light[0].w)*saturate(1.67*shadePower);
+}
+// A rounded geometric MIU monogram. The axes point right and up on the rear surface.
+float miuDistance(float2 p){
+    float2 m=float2(abs(p.x+.845),p.y);
+    float2 v=m-float2(0,-.052),dir=float2(.435,.473);
+    float d=length(v-dir*saturate(dot(v,dir)/dot(dir,dir)));
+    d=min(d,length(float2(m.x-.435,m.y-clamp(m.y,-.42,.421))));
+    d=min(d,length(float2(p.x-.023,p.y-clamp(p.y,-.42,.421))));
+    float2 u=float2(abs(p.x-.854),p.y+.032);
+    d=min(d,u.y>0?length(float2(u.x-.39,max(0,u.y-.453))):abs(length(u)-.39));
+    return d-.099;
+}
+// Under the clear coat. Only pigment changes, so the surface normal stays continuous.
+float3 rearPrint(float3 p,float3 n,float3 base){
+    float2 uv=float2(-p.x,p.y+.042)/.167;
+    float edge=miuDistance(uv);
+    float aa=clamp(5.2/(zoom*min(width,height)*max(.35,n.z)),.005,.15);
+    float3 ink=float3(.423,.465,.545);
+    float lightness=dot(base,float3(.2126,.7152,.0722));
+    float3 printed=ink*(.34+.60*lightness)+.46*max(base-.78,0);
+    return lerp(base,printed,1-smoothstep(-aa,aa,edge));
+}
+
+// Opposing horizon samples cancel on flat slopes. The small radii describe
+// the roots of a curl, while the larger radii shade cuffs, knots and metal trim.
+float contact091(float2 at,float z,float pixels){
+    if(shadowLevel<.5||shadePower<=0)return 1;
+    float reach=max(1.0,pixels*.375);
+    float2 axis=float2(.92388,.38268);
+    int count=shadowLevel>1?12:6;
+    float cavity=0;
+    [loop]for(int i=0;i<count;i++){
+        float phase=(i+.55)/count;
+        float r=max(1.0,reach*(.014+.153*phase*phase));
+        float2 stepUV=round(axis*r);
+        float d=length(stepUV)/reach;
+        float fwd=(z-wardrobeZ.Load(int3(at+stepUV,0)))*6;
+        float rev=(z-wardrobeZ.Load(int3(at-stepUV,0)))*6;
+        float2 rise=float2(fwd,rev);
+        float2 angle=rise*rsqrt(d*d+rise*rise);
+        angle*=smoothstep(.006,.035,abs(rise))*(1-smoothstep(.098,.39,abs(rise)));
+        cavity+=saturate(angle.x+angle.y-.09);
+        axis=float2(.36236*axis.x-.93204*axis.y,.93204*axis.x+.36236*axis.y);
+    }
+    return 1-min(.313,cavity/count*.731)*saturate(1.47*shadePower);
+}
+
+float4 actor(float2 screen,float3 ray,float4 backdrop,bool reflectionView=false){
+    float2 map=screen*float2(.375,-.375)+.5;
+    float2 fit=framing091();
+    screen=(screen-float2(0,fit.y))/fit.x;
+    float3 ro=float3(screen-motion091()+float2(0,.076),0)-3*ray;
     ro.xy/=float2(1-stretch*.44,1+stretch);
     ro=local(ro);
     float3 rd=local(ray);
@@ -489,21 +662,59 @@ float4 actor(float2 screen,float3 ray,float4 backdrop){
             hit=1;
             if(p.z>0 && border<1.047){
                 hit=abs(border-1)<.046?5:2;
-                if(length((float2(abs(p.x),p.y)-float2(.35,0))/float2(.116,.15))<1)hit=4;
+                if(length((float2(abs(p.x),p.y)-float2(.345*HatTint091.w,0))/(float2(.146,.15)*ShirtTint091.w))<1)hit=4;
             }
         }else{
             [branch]if(p.z<=0 || border>.995){
                 coverage=1-transparency*(.31+.17*normal.z)*(p.z<=0?1:smoothstep(.998,1.124,border));
                 [branch]if(shell==1||shell==4)c=crystal(p,rd,normal,bodyColor.rgb,f,bodyClarity,ao,0,0);
                 else c=ceramic(bodyColor.rgb,normal,shell,f,ao,false);
+                [branch]if(p.z<-.52&&abs(p.x)<.35&&abs(p.y+.042)<.19)c=rearPrint(p,normal,c);
             }
             [branch]if(p.z>0 && border<1.16)c=face(p,n,c,border,f);
         }
     }
+    float nearest=min(t,min(lt,rt));
+    [branch]if(dressed091()&&nearest<100&&background!=-2){
+        float3 p=world(ro+nearest*rd);
+        float3 normal=nearest==t?world(n):normalize(p);
+        c*=1-.29*fabricShadow(p,normal);
+    }
+    float4 result=nearest>=100?backdrop:float4(c,1)*coverage+backdrop*(1-coverage);
+    [branch]if(dressed091() && all(abs(map-.5)<.5)){
+        float4 layer=0;
+        float meshZ=1;
+#if defined(MIU_FILM) || defined(MIU_STAGE)
+        if(reflectionView){
+            layer=reflectionColor.SampleLevel(clothSampler,map,0);
+            meshZ=reflectionZ.SampleLevel(clothSampler,map,0);
+        }else
+#endif
+        {
+            layer=wardrobeColor.SampleLevel(clothSampler,map,0);
+            uint mx,my;
+            wardrobeZ.GetDimensions(mx,my);
+            int3 pixel=int3(map*float2(mx,my),0);
+            meshZ=wardrobeZ.Load(pixel);
+            if(background==-2)layer=wardrobeColor.Load(pixel);
+            else if((Extras091.x>=8||Extras091.y>=8||Tailor091.y==9)&&layer.a>.001)
+                layer.rgb*=contact091(pixel.xy,meshZ,mx);
+        }
+        float headZ=(min(min(lt,rt),t)-3)*ray.z;
+        // Cast the near edge of wool and brocade onto the exposed ceramic shell.
+        if(!reflectionView && nearest<100 && background!=-2 && (Extras091.x>=8 || Extras091.y>=8 || Tailor091.y==9) && (layer.a<.98 || 3-6*meshZ<=headZ)){
+            uint mx,my;
+            wardrobeZ.GetDimensions(mx,my);
+            result.rgb*=contact091(map*float2(mx,my),.5-headZ/6,mx);
+        }
+        if(layer.a>.0001&&3-6*meshZ>headZ){
+            if(background==-2)hit=round(layer.r*255);
+            result=layer+result*(1-layer.a);
+        }
+    }
     if(background==-2)return float4(hit/255,0,0,1);
-    float4 result=t>=100 && min(lt,rt)>=t?backdrop:float4(c,1)*coverage+backdrop*(1-coverage);
     if(screen.y>.08){
-        float4 fx=sparks(screen-shift);
+        float4 fx=sparks(screen-motion091());
         result=fx+result*(1-fx.a);
     }
     return result;
@@ -523,10 +734,15 @@ float4 scene(float2 uv){
         bg+=float3(.095,.021,.008)*background*gauss((screen+float2(.92,.29))*1.32);
         bg+=float3(.016,.061,.072)*background*gauss((screen-float2(.94,-.52))*1.48);
     }
-    float2 ground=screen-float2(shift.x-.085*light[0].x*light[0].w,-1.013);
+    float2 fit=framing091();
+    float floorY=Wear091.z>0?(Tailor091.y==6?1.62:1.565):1.486;
+    if(Extras091.y==8)floorY=1.69;
+    float baseline=any(Wear091.zw>0)||Extras091.y>0?fit.y-floorY*fit.x:-1.013;
+    float2 ground=screen-float2(motion091().x-.085*light[0].x*light[0].w,baseline);
     float spread=clamp(1+shift.y*.95,.73,1.48)*shadeSize;
     ground.y/=max(.28,(.28+1.2*shadeSoft)*(.84+light[1].w*.25));
     float shadow=.53*gauss(ground/(float2(.49,.044)*spread))+(shadowLevel>1?.205:0)*gauss(ground/(float2(.75,.097)*shadeSize));
+    if(Extras091.y>=8)shadow=.27*gauss(ground/(float2(.47,.081)*spread))+.15*gauss(ground/(float2(.71,.178)*shadeSize));
     shadow*=saturate(1.1-shift.y*1.65)*(.86+.14*light[0].w);
     shadow=shadowLevel>0?saturate(shadow*shadePower*1.25):0;
     bg=lerp(bg,float3(.039,.105,.215),shadow);
@@ -576,3 +792,6 @@ float4 PS(float4 pos:SV_Position):SV_Target{
     if(background!=-2)c.rgb+=grain*c.a/255;
     return saturate(c);
 }
+
+
+

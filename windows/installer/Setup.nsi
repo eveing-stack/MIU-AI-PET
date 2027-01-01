@@ -3,7 +3,7 @@
 !include FileFunc.nsh
 !include WordFunc.nsh
 !include x64.nsh
-!define VERSION "0.9.0"
+!define VERSION "0.9.1"
 Name "MIU AI PET V${VERSION}"
 OutFile "${OUTPUT}"
 !ifdef MIU_LAB

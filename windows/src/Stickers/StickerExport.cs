@@ -29,10 +29,10 @@ internal sealed class StickerExport
     readonly string mood;
     readonly bool dark;
     readonly double hour;
-    internal StickerExport(LookBook book,string id){
+    internal StickerExport(LookBook book,string id,string snapshot=null){
         if(!id.StartsWith("miu-",StringComparison.Ordinal)||!StickerEngine.ValidId(id))throw new InvalidDataException();
-        mood=id[4..];look=book.Applied.Copy();dark=book.Dark;hour=DateTime.Now.TimeOfDay.TotalHours;
-        if(look.Map!="")light=book.ReadLighting(look.Map)??throw new FileNotFoundException("缺少环境贴图，请先在工作室重新指定。 / Relink the environment in Appearance Studio.");
+        mood=id[4..];look=StickerEngine.LookAt(book,snapshot,out _).Copy();dark=book.Dark;hour=DateTime.Now.TimeOfDay.TotalHours;
+        if(look.Map!="")light=book.ReadLighting(look.Map);
     }
 
     internal void Save(string destination,StickerShot shot,IProgress<int> progress,CancellationToken cancel){
@@ -50,15 +50,25 @@ internal sealed class StickerExport
             var pose=new float[28];
             if(sequence)Directory.CreateDirectory(tmp);
             int size=shot.Size;
+            Pose At(double u){
+                var model=StickerMotion.Model(pose,mood,size,u,shot.Seconds);
+                model.Yaw+=shot.Yaw*Math.PI/180;model.Pitch+=shot.Pitch*Math.PI/180;
+                return model;
+            }
+            // Warm up the same physical instance at low resolution, ending one step before the first pose.
+            double start=shot.Count==1?StickerMotion.Keyframe(mood):0;
             byte[] pixels=GC.AllocateUninitializedArray<byte>(size*size*4,pinned:true);
+            int warm=size<200?64:200; // Match the mesh density used by the final viewport.
+            for(int step=15;step>0;step--){
+                cancel.ThrowIfCancellationRequested();
+                renderer.Draw(warm,warm,look,At((start+1-step/(60*shot.Seconds))%1),-1,1,Marshal.UnsafeAddrOfPinnedArrayElement(pixels,0),warm*4,samples:1);
+            }
             using(var stream=sequence?null:new FileStream(tmp,FileMode.CreateNew,FileAccess.Write,FileShare.None,65536)){
                 GifStream gif=null;
                 uint seq=0;
                 for(int i=0;i<shot.Count;i++){
                     cancel.ThrowIfCancellationRequested();
-                    StickerMotion.Sample(pose,mood,size,shot.Count==1?.18:(double)i/shot.Count);
-                    var model=Pose.From(pose);
-                    model.Yaw+=shot.Yaw*Math.PI/180;model.Pitch+=shot.Pitch*Math.PI/180;
+                    var model=At(shot.Count==1?start:(double)i/shot.Count);
                     renderer.Draw(size,size,look,model,-1,1,Marshal.UnsafeAddrOfPinnedArrayElement(pixels,0),size*4,samples:8);
                     cancel.ThrowIfCancellationRequested();
                     Straight(pixels);

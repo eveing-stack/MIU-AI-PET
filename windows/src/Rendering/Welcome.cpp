@@ -164,10 +164,11 @@ extern "C" __declspec(dllexport) int DrawWelcome48(Welcome* f,const float* pose,
     if(!f||!f->view)return 0;
     if(pose){
         if(!actor)return 0;
-        f->context->UpdateSubresource(f->params.Get(),0,nullptr,actor,0,0);
+        if(!f->outfit.render(f->device.Get(),f->context.Get(),f->params.Get(),actor,f->outfit.main,Miu::Camera::Film,pose))return 0;
         f->context->UpdateSubresource(f->uniforms.Get(),0,nullptr,pose,0,0);
         f->draw(pose[31]>0);
         f->context->Flush();
     }
     return pixels?f->copy(pixels,stride):SUCCEEDED(f->device->GetDeviceRemovedReason());
 }
+

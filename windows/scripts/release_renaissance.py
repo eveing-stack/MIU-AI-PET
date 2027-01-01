@@ -17,7 +17,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 BRAND = runpy.run_path(str(ROOT/'scripts/brand_apphost.py'))
 FFMPEG = runpy.run_path(str(ROOT/'scripts/release_ffmpeg326.py'))
-VERSION, EDITION = '0.9.0', 'Living Companion'
+VERSION, EDITION = '0.9.1', 'Living Companion'
 PREFIX = 'MIU-AI-PET-V'+VERSION
 FOLDER = PREFIX+'-Release'
 SETUP, PORTABLE, SOURCE, BACKUP = [PREFIX+x for x in ('-Setup-x64.exe','-Portable-x64.zip','-Source.zip','-Backup.zip')]
@@ -30,8 +30,8 @@ NATIVE_HASHES = {'pet.json':'1bcba584ffb6e33c0d9d3cd60a4e38c0f192594047c09c40876
                  'spritesheet.webp':'46b417de324891c9104dfabc07b67f53f5444472debc51c7b55094757c7ac257'}
 MEDIA = [PET+n for n in NATIVE_HASHES] + ['assets/character/MIU-character-master.png','assets/animation-config.json','assets/welcome.wav','assets/pet-sounds.zip',
     'assets/appearance/Studio.ibl','assets/webp/MIU.WebP.dll','assets/webp/AUTHORS.txt','assets/webp/COPYING.txt','assets/webp/PATENTS.txt']
-MEDIA += ['assets/appearance/rest/'+mood+'.png' for mood in 'angry coding deep-idle excited failed greeting happy idle sleep success surprised thinking waiting wake-up wink working'.split()]
-OPTICS = ('src/Rendering/Appearance.h','src/Rendering/Cat.hlsl','src/Rendering/Glass.hlsli','src/Rendering/Optics.cpp','src/Rendering/Resolve.hlsl',
+MEDIA += ['assets/appearance/rest/'+mood+'.png' for mood in 'angry coding deep-idle excited failed greeting happy idle sleep success surprised thinking waiting wake-up wink working got-it nope thanks please sorry high-five bye like shy giggle rofl teary speechless sweat puzzled dizzy idea loading rush stuck rendering slacking off-work low-battery hug nuzzle heart-hands cheer cheers yawn pet-me gift-star'.split()]
+OPTICS = ('src/Rendering/Wardrobe.cpp','src/Rendering/Wardrobe.h','src/Rendering/Wardrobe.hlsl','src/Rendering/Appearance.hlsli','src/Rendering/Appearance.h','src/Rendering/Cat.hlsl','src/Rendering/Glass.hlsli','src/Rendering/Optics.cpp','src/Rendering/Resolve.hlsl',
           'tests/Lighting/Studio.cs','tests/Lighting/Bake.ps1',
           'tests/Appearance/Assets.csproj','tests/Appearance/Assets.cs','scripts/Build-WebP.ps1','scripts/Encode-WebP.c','scripts/libwebp-1.6.0.tar.gz')
 CONFIG = ['config/personality.json','config/system-prompt.txt']
@@ -130,7 +130,7 @@ def source_files(root):
 
 def managed_version(path):
     result=subprocess.run(['pwsh','-NonInteractive','-NoProfile','-Command',
-        '$f=$env:MIU_RELEASE_BINARY;$v=[Diagnostics.FileVersionInfo]::GetVersionInfo($f);if($v.ProductName -cne "MIU AI PET" -or "$($v.FileMajorPart).$($v.FileMinorPart).$($v.FileBuildPart).$($v.FilePrivatePart)" -ne "0.9.0.0"){throw "Managed DLL product/file version must be MIU AI PET 0.9.0.0"};[Reflection.AssemblyName]::GetAssemblyName($f).Version.ToString()'],
+        '$f=$env:MIU_RELEASE_BINARY;$v=[Diagnostics.FileVersionInfo]::GetVersionInfo($f);if($v.ProductName -cne "MIU AI PET" -or "$($v.FileMajorPart).$($v.FileMinorPart).$($v.FileBuildPart).$($v.FilePrivatePart)" -ne "0.9.1.0"){throw "Managed DLL product/file version must be MIU AI PET 0.9.1.0"};[Reflection.AssemblyName]::GetAssemblyName($f).Version.ToString()'],
         env={**os.environ,'MIU_RELEASE_BINARY':str(path)},check=True,capture_output=True,text=True)
     return result.stdout.strip()
 
@@ -154,7 +154,7 @@ def amd64(path):
 
 def payload_files(root, payload, src):
     v=load(checked(payload/'version.json')); need((v.get('version'),v.get('edition'),v.get('arch'),v.get('name'),v.get('english'))==(VERSION,EDITION,'win-x64','MIU AI PET',BRAND['PRODUCT']),'Wrong payload version/edition/arch/brand')
-    need(managed_version(checked(payload/(APP+'.dll')))=='0.9.0.0','Managed DLL version is not 0.9.0.0')
+    need(managed_version(checked(payload/(APP+'.dll')))=='0.9.1.0','Managed DLL version is not 0.9.1.0')
     BRAND['verify'](checked(payload/(APP+'.exe')))
     cfg=load(checked(payload/(APP+'.runtimeconfig.json')))['runtimeOptions']; framework={i['name'] for i in cfg.get('includedFrameworks',[]) if i['version'].startswith('10.')}
     need(cfg.get('tfm')=='net10.0' and {'Microsoft.WindowsDesktop.App','Microsoft.NETCore.App'}<=framework,'Missing self-contained .NET 10 Desktop runtime')
@@ -208,7 +208,7 @@ def data_for(root, payload):
     for n,h in PDFPIG_HASHES.items():need(ph[n]==h,'Unexpected NuGet PdfPig binary: '+n)
     need(ph['MIU-LICENSE.txt']==sh['LICENSE'],'Application license mismatch')
     need(ph['PdfPig-LICENSE.txt']==sh['scripts/PdfPig-LICENSE.txt']==PDFPIG_LICENSE_SHA,'Unexpected PdfPig license')
-    need(sh[ICON]==ICON_SHA,'Reviewed 0.9.0 icon changed')
+    need(sh[ICON]==ICON_SHA,'Reviewed 0.9.1 icon changed')
     for n,h in {'config/personality.json':'bef4130fe59143ffdeb0a2f0f84713ed8a8196b3b58b448eab1f692d5c2e1a43','config/system-prompt.txt':'2fa13aa0a29391382d458e0072c8e14115f50470fabdb26207c9c5942f9fbe0e'}.items():need(sh[n]==h,'Default source config changed; review public template: '+n)
     for n,h in NATIVE_HASHES.items():need(sh[PET+n]==h,'Native asset changed: '+n)
     identity={'version':VERSION,'edition':EDITION,'payloadSha256':tree_hash(ph),'sourceSha256':tree_hash(sh),'assemblySha256':ph[APP+'.dll']}
@@ -219,7 +219,7 @@ def evidence(root, identity):
     receipt=load(checked(root/'release-evidence.json'))
     for k,v in identity.items():need(receipt.get(k)==v,'QA receipt differs: '+k)
     need(receipt.get('approved') is True,'Release review has not been approved')
-    reports=receipt['reports'];need(set(reports)==set(REPORTS),'Missing self/Renaissance/Companion 0.9.0 QA evidence')
+    reports=receipt['reports'];need(set(reports)==set(REPORTS),'Missing self/Renaissance/Companion 0.9.1 QA evidence')
     summary={}
     for test in REPORTS:
         item=reports[test]; n=relative(item['path']);p=checked(root/n)

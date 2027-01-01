@@ -103,13 +103,13 @@ sealed partial class Desk {
             if(list.SelectedItem is not ListBoxItem {Tag:string id})return;
             dismissOverlay?.Invoke();Select(id);
         }
-        var ids=new[]{"首页","聊天","活动"}.Concat(subpages.Values.SelectMany(v=>v)).Distinct();
+        var ids=new[]{"首页","聊天","活动"}.Concat(subpages.Values.SelectMany(v=>v)).Append("桌宠随机表情").Distinct();
         var rows=ids.Select(id=>{
-            string name=DisplayR(id),major=Major(id);
+            string name=id=="桌宠随机表情"?WorkView.L("桌宠随机表情","Random desktop stickers"):DisplayR(id),major=Major(id);
             var content=new DockPanel();
             var symbol=id switch {
                 "外观工作室"=>"E790","渲染与画质"=>"E7F4","执行日志"=>"E9D9","浏览器"=>"E774","附件分析"=>"E723","创作与提示词"=>"E70F","视频分析"=>"E714",
-                "表情包"=>"E899","快捷键"=>"E765","关于"=>"E946","用量与预算"=>"E9D2","存储"=>"EDA2",
+                "表情包" or "桌宠随机表情"=>"E899","快捷键"=>"E765","关于"=>"E946","用量与预算"=>"E9D2","存储"=>"EDA2",
                 "反推指令"=>"E70F","迁移"=>"E895","主动互动"=>"E7ED","人格调节"=>"E9E9",
                 _=>pages.TryGetValue(id,out var info)?info.icon:navIcons[Array.IndexOf(sectionsR,major)]
             };
@@ -125,6 +125,7 @@ sealed partial class Desk {
             item.MouseLeftButtonUp+=(_,k)=>{k.Handled=true;list.SelectedItem=item;Go();};
             var extra=id switch {
                 "关于"=>"GitHub 仓库地址 检查更新 启动时检查更新 更新日志 问题反馈 check for updates release history report an issue",
+                "桌宠随机表情"=>"点击随机表情 待机随机表情 待机随机切换表情 待机间隔 待机表情也播放音效 待机音效 点击随机表情包 待机随机表情包 random sticker on click random sticker while idle idle interval play sounds for idle stickers",
                 "表情包"=>"贴纸 emoji stickers","模型"=>"API URL 提供方 服务商 provider",
                 "反推指令"=>"反推提示词 自定义指令 图片 视频 分镜 reverse prompt image video storyboard",
                 "设置"=>"主题 语言 开机 启动 theme language startup","动画"=>"宠物 动画","外观工作室"=>"颜色 调色盘 灯光 光影 材质 皮肤 预设 外观 base color palette lights skins studio","渲染与画质"=>"刷新率 画质 性能 帧率 显卡 抗锯齿 fps gpu quality performance","声音"=>"声音 voice",_=>""

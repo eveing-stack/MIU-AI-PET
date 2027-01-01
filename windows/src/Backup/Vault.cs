@@ -19,7 +19,7 @@ sealed partial class Vault {
     internal const string Companion="config/companion328.json", State="config/companion-state328.json", Stickers="stickers/", Registry="stickers/registry.json";
     static bool Sticker(string n)=>n.StartsWith(Stickers,StringComparison.Ordinal)&&StickerEngine.AllowedRelative(n[Stickers.Length..]);
     static readonly string[] cfg={"config/settings.json","config/personality.json","config/system-prompt.txt","db/memory.db","db/chat-history.db"};
-    static readonly HashSet<string> settings=new(("base renderQuality renderAA renderScale renderPhysics renderShadow renderReflect renderRefract renderGlow renderEffects renderPower renderLoad renderVariable petVolume petSounds reduceMotion videoPrompt reversePrompt audioAnalysis generation dailyLimitsEnabled provider api chat reason vision tools files code summary stt tts voice theme language fps realtime3d followPointer hoverAmplitude size sleep speed volume rate maxCalls maxTokens maxOut context timeout retry keep remindMinutes dailyReminders top mute proactive autoMemory autoBackup hotkeys game snap petMode hkChat hkVoice hkHide hkMonitor hkStop hkShow hkReload ctrlEnter effort imageReverseInstruction videoReverseInstruction localStt speak apiVoice temperature streamUsage pricePerM dailyCost maxAttachmentMB").Split(' '),StringComparer.Ordinal);
+    static readonly HashSet<string> settings=new(("base renderQuality renderAA renderScale renderPhysics renderShadow renderReflect renderRefract renderGlow renderEffects renderPower renderLoad renderVariable petVolume petSounds tapStickers idleStickers idleStickerRange idleStickerSounds reduceMotion videoPrompt reversePrompt audioAnalysis generation dailyLimitsEnabled provider api chat reason vision tools files code summary stt tts voice theme language fps realtime3d followPointer hoverAmplitude size sleep speed volume rate maxCalls maxTokens maxOut context timeout retry keep remindMinutes dailyReminders top mute proactive autoMemory smartMemory autoBackup hotkeys game snap petMode hkChat hkVoice hkHide hkMonitor hkStop hkShow hkReload ctrlEnter effort imageReverseInstruction videoReverseInstruction localStt speak apiVoice temperature streamUsage pricePerM dailyCost maxAttachmentMB").Split(' '),StringComparer.Ordinal);
     static readonly HashSet<string> persona=new("name user preset personality background tone humor energy professional length relationship".Split(' '));
     public Vault(Store s,Books b){this.s=s;this.b=b;}
     public string Asset(string n){if(!Media.Contains(n))throw new IOException("未知角色资源");var custom=Path.Combine(s.RestoredRoot,n);StoragePaths.Plain(custom);return File.Exists(custom)?custom:Path.Combine(U.App,n);}
@@ -103,6 +103,7 @@ sealed partial class Vault {
     public void Restore(string zipPath,string scope,bool overwrite,CancellationToken ct,Action<string> progress=null)=>Restore(zipPath,scope,overwrite,ct,progress,StoragePayload.None);
     internal void Restore(string zipPath,string scope,bool overwrite,CancellationToken ct,Action<string> progress,StoragePayload payload,
         TransferMeter082 meter=null,TransferReport082 preview=null,string expectedIdentity=null){
+        if(preview==null){b.CancelLearning();b.LastRecall="";}
         using var activity=StorageOperation326.Enter(s,preview==null);using var lease=StorageLease.Enter(s);var chosen=Choose(scope);var stage=Stage(s);string Temp()=>Path.Combine(stage,U.Id());
         var undo=new Stack<Action>();bool keepStage=false;try{
             StoragePaths.Plain(zipPath);
@@ -121,14 +122,14 @@ sealed partial class Vault {
             var identity=Permissions326.Digest(manifest,version,checksums);
             if(expectedIdentity!=null&&identity!=expectedIdentity)throw new IOException(WorkView.L("文件已改变，请重新预览。","The file changed. Preview it again."));
             var options=new JsonDocumentOptions{AllowDuplicateProperties=false,MaxDepth=12};
-            var man=JsonNode.Parse(manifest,null,options);var ver=JsonNode.Parse(version,null,options);if(U.S(man,"app")!="MIU AI PET"||U.S(man,"version") is not ("3.0.0" or "3.0.1" or "3.2.5" or "3.2.6" or "3.2.7" or "3.2.8" or "3.3.0" or "0.8.0" or "0.8.1" or "0.8.2" or Program.Version)||U.S(ver,"software")!=U.S(man,"version")||U.I(man,"schema",0)!=1||U.I(ver,"database",0)!=1||U.S(man,"resources")!=(U.S(man,"version")==Program.Version?"MIU-V3-RT":"MIU-V2-HD")||U.I(ver,"format",0)!=1||U.I(man,"database",0)!=1)throw new IOException("备份版本不兼容");
+            var man=JsonNode.Parse(manifest,null,options);var ver=JsonNode.Parse(version,null,options);if(U.S(man,"app")!="MIU AI PET"||U.S(man,"version") is not ("3.0.0" or "3.0.1" or "3.2.5" or "3.2.6" or "3.2.7" or "3.2.8" or "3.3.0" or "0.8.0" or "0.8.1" or "0.8.2" or "0.9.0" or Program.Version)||U.S(ver,"software")!=U.S(man,"version")||U.I(man,"schema",0)!=1||U.I(ver,"database",0)!=1||U.S(man,"resources")!=(U.S(man,"version") is "0.9.0" or Program.Version?"MIU-V3-RT":"MIU-V2-HD")||U.I(ver,"format",0)!=1||U.I(man,"database",0)!=1)throw new IOException("备份版本不兼容");
             var sums=new Dictionary<string,string>();foreach(var line in checksums.Split('\n',StringSplitOptions.RemoveEmptyEntries)){var a=line.TrimEnd('\r').Split("  ",2);if(a.Length!=2||!StorageMedia326.HashName(a[0])||!sums.TryAdd(a[1],a[0]))throw new IOException("校验清单无效");}
             var entries=(man["files"] as JsonArray??throw new IOException("无资源清单")).Select(n=>n.ToString()).ToArray();if(entries.Length!=sums.Count||!entries.ToHashSet().SetEquals(sums.Keys)||!sums.Keys.ToHashSet().SetEquals(names.Where(n=>allowed.Contains(n)||AppearanceFile(n)||Sticker(n)||Original(n)||Output(n))))throw new IOException("资源清单不一致");
-            bool living=U.S(man,"version") is "3.2.8" or "3.3.0" or "0.8.0" or "0.8.1" or "0.8.2" or Program.Version;
+            bool living=U.S(man,"version") is "3.2.8" or "3.3.0" or "0.8.0" or "0.8.1" or "0.8.2" or "0.9.0" or Program.Version;
             if(!living&&entries.Any(n=>n==Companion||n==State||Sticker(n))||U.S(man,"kind") is not ("完整" or "换机")&&entries.Any(Sticker)||living&&U.S(man,"kind")=="完整"&&(!entries.Contains(Registry)||!cfg.All(entries.Contains)))throw new IOException("完整备份的伙伴清单不一致");
             string kind=U.S(man,"kind");
             if(!Types.Contains(kind)&&kind!="换机"||kind=="换机"&&(!entries.Contains(Registry)||!cfg.All(entries.Contains)))throw new IOException("备份范围不完整");
-            if(entries.Any(AppearanceFile)&&(U.S(man,"version")!=Program.Version||kind is not ("完整" or "换机")))
+            if(entries.Any(AppearanceFile)&&(U.S(man,"version") is not ("0.9.0" or Program.Version)||kind is not ("完整" or "换机")))
                 throw new IOException("外观资源超出备份范围");
             var declared=Choose(kind);
             if(entries.Any(n=>allowed.Contains(n)&&!declared.Contains(n))||

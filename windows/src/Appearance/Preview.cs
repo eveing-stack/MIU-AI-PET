@@ -13,31 +13,8 @@ namespace MiuStudio;
 
 public sealed class Preview : Image
 {
-    static Optics? thumbs;
     Optics? engine;
-    static readonly ImageSource?[] icons=new ImageSource[4];
     internal int Solo=-1;
-    internal static ImageSource Thumbnail(Look look,LookBook? book=null)
-    {
-        if(book?.Plan.Enabled==false)return Emergency.Still();
-        try{
-            var gpu=thumbs??=Optics.TryOpen();
-            if(gpu==null)return Emergency.Still();
-            gpu.Uniform.Book=book;
-            gpu.Uniform.Dark=book?.Dark==true;
-            gpu.Uniform.LightSlots??=new string?[8];
-            var image=gpu.Frame(192,192,look,new Pose(),-1,1.02);
-            image.Freeze();return image;
-        }catch(Exception e)when(Optics.DeviceError(e)){Release();return Emergency.Still();}
-    }
-    internal static ImageSource Thumbnail(int index,LookBook? book=null)
-    {
-        if(icons[index]!=null)return icons[index]!;
-        var frame=Thumbnail(Look.Preset(index),book);
-        if(frame is WriteableBitmap)icons[index]=frame;
-        return frame;
-    }
-    internal static void Release(){thumbs?.Dispose();thumbs=null;}
     internal bool Fallback {get;private set;}
     internal event Action? StateChanged;
     double retry,next;
@@ -58,7 +35,7 @@ public sealed class Preview : Image
         engine?.Dispose();engine=null;
     }
     internal void Protect(){
-        Disconnect();Source=Emergency.Still();
+        Disconnect();Source=Emergency.ForLook(Look);
         retry=clock.Elapsed.TotalSeconds+5;
         Notice(true);
     }
@@ -149,7 +126,7 @@ public sealed class Preview : Image
         double factor=PixelScale();
         int w=(int)Round(ActualWidth*dpi.DpiScaleX*factor),h=(int)Round(ActualHeight*dpi.DpiScaleY*factor);
         if(Min(w,h)<4)return;
-        if(!Compare)Current=Motion.Tick(dt,Expression,Reduced);
+        if(!Compare)Current=Motion.Tick(dt,Expression,Reduced,Look,Book?.Plan.Physics??1);
         r.Solo=Compare?-1:Solo;
         r.Uniform.Book=Book;
         r.Uniform.Plan=Book?.Plan??RenderPlan.Cinema;
@@ -227,11 +204,16 @@ public sealed class Preview : Image
             lamp.El=Clamp(lamp.El-delta.Y*.55,-90,90);
             LightMoved?.Invoke();
         }
-        if(action==2)Motion.Drag=new Vector(total.X,-total.Y)/scale;
+        if(action==2)Motion.Pull(new Vector(total.X,-total.Y)/scale);
     }
     protected override void OnMouseUp(MouseButtonEventArgs e)
     {
         if(!IsMouseCaptured)return;
+        if(action==2&&moved){
+            Vector total=e.GetPosition(this)-start;
+            double scale=Min(ActualWidth,ActualHeight)*Fit*Zoom/2.431;
+            if(scale>0)Motion.Pull(new Vector(total.X,-total.Y)/scale);
+        }
         ReleaseMouseCapture();
         if(!moved && hit>=0 && e.ChangedButton==MouseButton.Left){
             if(action==0)Picked?.Invoke(hit);

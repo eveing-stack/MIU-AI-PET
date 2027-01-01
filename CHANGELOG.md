@@ -1,10 +1,58 @@
 # MIU AI PET · 更新日志 / Changelog
 
-[简体中文](#zh) · [English](#en) · [Windows x64](https://github.com/eveing-stack/MIU-AI-PET/releases/tag/windows-v0.9.0)
+[简体中文](#zh) · [English](#en) · [Windows x64](https://github.com/eveing-stack/MIU-AI-PET/releases/tag/windows-v0.9.1)
+
+## [V0.9.1](https://github.com/eveing-stack/MIU-AI-PET/releases/tag/windows-v0.9.1) · 2027-01-01
+
+<a id="zh"></a>
+## 简体中文
+
+### MIU 记住了什么？
+
+- 在 **角色 → 记忆** 按目录阅读和编辑「记忆摘要」。在下方输入问题，点「查看引用」即可在本机核对命中的内容。打开「原始记录」可追溯来源、锁定或删除记录。
+- 新档案默认开启日常学习和「记住：」保存。本地规则从新发送的文字里识别明确的习惯与偏好，不会批量回看旧聊天。自动保存后会提示，提示消失或重启后仍可在「变更记录」撤销。可在「学习与隐私」关闭学习，或针对当前会话暂停记忆引用。
+- 新会话先带入简短的常用资料，再按问题查找相关段落。改进称呼、日常作息、项目、工具用途和偏好的匹配，以及改口后的更新。手动编辑和锁定的内容受到保护。自动识别可能遗漏细节，重要内容可以直接编辑确认。
+- 「从 AI 导入」支持带小标题的长文和旧版 JSON。先预览、修改并勾选章节，再确认保存。重复内容和检测到的敏感内容会被过滤。使用在线模型时，消息与引用到的记忆可能发送给你配置的服务商。
+
+### 换装和桌面互动
+
+- **角色 → 外观工作室** 新增 6 种眼睛、6 种耳型和 9 套主题穿搭。可以单独挑选帽子、眼镜、围巾和披肩，给部件调色。拖动 MIU 再松手，耳尖和织物会随动作摆动。
+- 修复「形态与动画」动作列表滚动和预览问题，补齐 22 种动作缩略图。48 个内置表情支持预览音效，聊天中的新表情保留发送时的造型，可导出透明图片和动图。
+- 在 **设置 → 桌宠随机表情** 分别开关点击和待机反应，选择待机间隔和是否播放声音。
+
+### 安装与升级
+
+安装时在本机批量准备穿搭预览图。便携版在首次启动时准备缓存，未完成的部分会在后续启动时继续。首次准备可能需要一些时间。
+
+适用于 Windows 11 x64，安装版与便携版均未签名。请先备份资料。安装版可原地升级。便携版请完整解压到新的可写目录，使用「备份与换机」迁移并核对资料。已使用早期 V0.9.1 测试版的用户须手动下载，版本号相同不会触发更新提示。
+
+<a id="en"></a>
+## English
+
+### What does MIU remember?
+
+- Open **Character → Memory** to browse and edit a summary by topic. Enter a question and select **Show matches** to preview the relevant text locally. Use **Saved records** to check the source of a memory, lock it or delete it.
+- New profiles learn from daily chats and save messages beginning with “Remember:” by default. Local rules look for clear preferences in new messages only. A notice appears after an automatic save. You can undo it under **Changes** even after the notice disappears or MIU restarts. **Learning & privacy** lets you turn learning off or pause recall for a conversation.
+- New conversations use a short profile and look up relevant passages as you ask questions. This release improves matching for names, routines, projects, tools and preferences, including changes of mind. Manual edits and locked entries have priority. If MIU misses a detail, you can edit the summary directly.
+- **Import from AI** accepts summaries with headings and the previous JSON format. Review, edit and select sections before saving. MIU filters duplicates and detected sensitive details. When you use an online model, your configured provider may receive messages and relevant memories.
+
+### Outfits and reactions
+
+- In **Character → Appearance Studio**, mix nine outfits with six eye styles and six ear shapes. Recolor individual pieces and combine hats, glasses, scarves and capes. Watch the ears and fabric move as you drag MIU and let go.
+- The animation list scrolls again and has previews for all 22 states. The 48 built-in stickers have sound effects in preview. New stickers in chat retain the look used when sent. Export still or animated stickers with transparency.
+- **Settings → Random desktop stickers** lets you control click and idle reactions separately, set the idle interval and choose whether to play idle sounds.
+
+### Installation and upgrades
+
+The installer prepares outfit thumbnails in a batch on your PC. The portable build starts this work on first launch. MIU can resume unfinished work on later launches. Initial preparation may take a while.
+
+Both Windows 11 x64 builds are unsigned. Back up your data first. For an installed copy, run the installer. For a portable copy, extract the whole ZIP into a new writable folder, transfer your data and check it there. If you used an earlier V0.9.1 test build, download these files manually. The version number has not changed.
+
+---
 
 ## [V0.9.0](https://github.com/eveing-stack/MIU-AI-PET/releases/tag/windows-v0.9.0) · 2026-12-29
 
-<a id="zh"></a>
+<a id="zh-090"></a>
 ## 简体中文
 
 ### 在主窗口里为 MIU 换装
@@ -32,7 +80,7 @@
 
 本版适用于 Windows 11 x64，未做代码签名。目标帧率是上限。高负载测试中未稳定达到 144 FPS，放大到 500% 时可按需降低画质。不同硬件的实际显示帧率及 24 / 72 小时连续运行仍待验证。
 
-<a id="en"></a>
+<a id="en-090"></a>
 ## English
 
 ### Change MIU’s look in the main window

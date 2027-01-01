@@ -8,19 +8,20 @@ using System.Media;
 
 namespace Miu;
 
-// Only explicit pet clicks and user-selected animation previews call this player.
+// Clicks and previews share the volume setting. Ambient cues require opt-in.
 internal sealed class PetSounds : IDisposable {
     readonly Store store;
     readonly Dictionary<string,byte[]> clips=new();
     SoundPlayer current;
+    bool ambient;
 
     internal PetSounds(Store settings){
         store=settings;
         try{
             using var zip=ZipFile.OpenRead(Path.Combine(store.Assets,"pet-sounds.zip"));
-            foreach(string name in U.States.Concat(new[]{"Tap","Menu","Pat","Drag","Drop"})){
+            foreach(string name in U.States.Concat(new[]{"Tap","Menu","Pat","Drag","Drop"}).Concat(StickerEngine.Builtins.Select(x=>x.Id))){
                 var entry=zip.GetEntry(name+".wav");
-                if(entry==null||entry.Length is <44 or >160000)continue;
+                if(entry==null||entry.Length is <44 or >288044)continue;
                 using var input=entry.Open();
                 var data=new byte[entry.Length];input.ReadExactly(data);
                 if(data.AsSpan(34,6).SequenceEqual(new byte[]{16,0,100,97,116,97}))clips.Add(name,data);
@@ -30,14 +31,16 @@ internal sealed class PetSounds : IDisposable {
         }
     }
 
-    internal void Play(string cue){
+    internal void Play(string cue)=>Start(cue,false);
+    internal void PlayIdle(string cue)=>Start(cue,true);
+    void Start(string cue,bool idle){
         if(store.Bool("mute")||!store.Bool("petSounds")||!clips.TryGetValue(cue,out var clip))return;
         int volume=Math.Clamp(store.Int("petVolume",85),0,100);
         if(volume==0)return;
         try{
             Stop();
             current=new SoundPlayer(new MemoryStream(WithGain(clip,volume),false));
-            current.Load();current.Play();
+            current.Load();current.Play();ambient=idle;
         }
         catch(Exception ex)when(ex is InvalidOperationException or IOException or TimeoutException or System.ComponentModel.Win32Exception){}
     }
@@ -52,7 +55,9 @@ internal sealed class PetSounds : IDisposable {
         }
         return scaled;
     }
+    internal void StopIdle(){if(ambient)Stop();}
     internal void Stop(){
+        ambient=false;
         current?.Stop();current?.Dispose();current=null;
     }
     public void Dispose(){

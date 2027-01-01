@@ -16,6 +16,7 @@ internal sealed class StickerExportDialog:Window
 {
     readonly StickerEngine service;
     readonly StickerAsset asset;
+    readonly string snapshot,lookNote;
     readonly StickerPlayer preview;
     readonly StackPanel fields=new();
     readonly TextBlock status,caption,details;
@@ -27,8 +28,9 @@ internal sealed class StickerExportDialog:Window
     CancellationTokenSource pending;
     bool closeAfter;
     StickerShot Current=>new((StickerFormat)format.SelectedIndex,sizes[size.SelectedIndex],duration.Value,rates[fps.SelectedIndex],yaw.Value,pitch.Value);
-    internal StickerExportDialog(Window owner,StickerEngine engine,StickerAsset item){
-        service=engine;asset=item;
+    internal StickerExportDialog(Window owner,StickerEngine engine,StickerAsset item,string snapshot=null){
+        service=engine;asset=item;this.snapshot=snapshot;
+        StickerEngine.LookAt(service.Appearance,snapshot,out lookNote);
         Owner=owner;Resources=owner.Resources;FontFamily=owner.FontFamily;FontSize=14;
         Title=L("导出表情","Export sticker")+"   ·   "+Words.T(item.Name);
         WindowStartupLocation=WindowStartupLocation.CenterOwner;ShowInTaskbar=false;
@@ -48,7 +50,7 @@ internal sealed class StickerExportDialog:Window
         var content=new ScrollViewer{Content=columns,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
         root.Children.Add(content);
         var left=new StackPanel{Margin=new Thickness(0,0,20,0)};
-        preview=new StickerPlayer(service,item.Id,231);
+        preview=new StickerPlayer(service,item.Id,231,snapshot);
         var box=new Border{Child=preview,Height=262,CornerRadius=new CornerRadius(14),BorderThickness=new Thickness(1)};
         box.SetResourceReference(Border.BackgroundProperty,"field");box.SetResourceReference(Border.BorderBrushProperty,"hair");
         left.Children.Add(box);
@@ -107,8 +109,9 @@ internal sealed class StickerExportDialog:Window
         duration.IsEnabled=fps.IsEnabled=animated;
         preview.Shot=shot;preview.Replay();
         caption.Text=animated?L($"{shot.Count} 帧  ·  {shot.Seconds:0.#} 秒  ·  无限循环",$"{shot.Count} frames  ·  {shot.Seconds:0.#} s  ·  Loop") : L("透明背景 · 单帧","Transparent still");
-        details.Text=shot.Format==StickerFormat.Gif?L("GIF 只支持全透明或不透明，时长精度为 0.01 秒。","GIF uses binary transparency and 0.01 s timing."):
-            L("使用已应用的外观与灯光，保留半透明边缘。","Uses the applied look and lighting with full alpha.");
+        details.Text=(lookNote.Length==0?L("当前外观","Current look"):lookNote)+"\n"+
+            (shot.Format==StickerFormat.Gif?L("GIF 只支持全透明或不透明，时长精度为 0.01 秒。","GIF uses binary transparency and 0.01 s timing."):
+            L("保留半透明边缘。","Preserves translucent edges."));
         status.Text=service.Realtime?L("导出使用影院级画质","Export at Cinema quality"):L("静态预览 · 导出会单独使用显卡","Still preview · Export uses the GPU");
     }
     async void Save(){
@@ -127,7 +130,7 @@ internal sealed class StickerExportDialog:Window
                 path=file.FileName;
             }
             service.CheckDestination(path);
-            var export=new StickerExport(service.Appearance,asset.Id);
+            var export=new StickerExport(service.Appearance,asset.Id,snapshot);
             var token=pending=new();
             fields.IsEnabled=save.IsEnabled=false;cancel.Content=L("取消导出","Cancel export");
             progress.Maximum=shot.Count;progress.Value=0;progress.Visibility=Visibility.Visible;

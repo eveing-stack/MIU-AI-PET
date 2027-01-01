@@ -124,8 +124,14 @@ sealed partial class Vault
         n.StartsWith(".env.",StringComparison.OrdinalIgnoreCase)||
         Regex.IsMatch(n,@"\.(?:part|tmp|temp|crdownload|dpapi|pfx|p12|pem|key)$",RegexOptions.IgnoreCase));
     static void FilterMemory082(Db d){
+        foreach(var row in d.Query("select rowid,value from memory_changes")){
+            if(Books.SensitiveMemory(row[1]))d.Query("delete from memory_changes where rowid="+Db.Q(row[0]));
+        }
         foreach(var row in d.Query("select id,body from mem")){
-            if(Books.SensitiveMemory(row[1]))d.Query("delete from mem where id="+Db.Q(row[0]));
+            if(Books.SensitiveMemory(row[1])){
+                d.Query("delete from memory_changes where mid="+Db.Q(row[0]));
+                d.Query("delete from mem where id="+Db.Q(row[0]));
+            }
         }
     }
 

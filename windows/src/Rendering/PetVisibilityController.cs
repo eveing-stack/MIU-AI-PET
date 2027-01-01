@@ -15,7 +15,7 @@ namespace Miu {sealed class PetVisibilityController:IDisposable {
     };
     if(Window!=null)Window.Portrait=visiblePortraits>0?portrait:null;
  }
- void Create(){var p=new Pet(engine.S,engine.Vault,engine.Dispatch);Window=p;Generation++;p.Portrait=visiblePortraits>0?portrait:null;if(engine.bubble!=null)Later(()=>engine.bubble.PetChanged());p.SizeChanged+=(o,k)=>{
+ void Create(){var p=new Pet(engine.S,engine.Vault,engine.Dispatch,engine.Stickers);Window=p;Generation++;p.Portrait=visiblePortraits>0?portrait:null;if(engine.bubble!=null)Later(()=>engine.bubble.PetChanged());p.SizeChanged+=(o,k)=>{
     if(p.IsVisible)dispatcher.BeginInvoke(DispatcherPriority.Render,new Action(()=>{
         if(!disposed&&Window==p&&!Native&&!userHidden)Clamp(false);
     }));

@@ -198,7 +198,7 @@ void main(uint3 id:SV_DispatchThreadID){
         bool reflection=i>=count;
         float2 jitter=rotate(float2(.0125,0),phase+(i-count)*2.39996)*sqrt(max(0.,i-count));
         float2 sub=rotate(float2(.78,0),i*2.39996)*sqrt((i+.5)/max(1,count))*1.17/sceneHeight;
-        float4 c=trace(reflection?projected+jitter:uv+sub,reflection?mirror:dir);
+        float4 c=trace(reflection?projected+jitter:uv+sub,reflection?mirror:dir,reflection);
         if(reflection)cat+=c/max(1,reflections);
         else pet+=c/max(1,count);
     }
@@ -214,3 +214,4 @@ void main(uint3 id:SV_DispatchThreadID){
     rgb+=(hash(float2(id.xy))+hash(float2(id.yx)+47)-1)/255.;
     frame[id.xy]=float4(saturate(rgb.bgr),1);
 }
+

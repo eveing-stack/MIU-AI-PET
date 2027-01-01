@@ -130,6 +130,11 @@ sealed partial class Desk
         DockPanel.SetDock(favorites,Dock.Right);bar.Children.Add(favorites);
         var messages=ChatIcon(WorkView.L("搜索全部消息","Search all messages"),"\uE721",()=>SearchMessages082(false));
         DockPanel.SetDock(messages,Dock.Right);bar.Children.Add(messages);
+        Button memory=null;
+        memory=ChatIcon(WorkView.L("会话记忆","Chat memory"),"\uE82D",()=>{
+            var pop=Material.Flyout(this,Words.English?260:218);pop.PlacementTarget=memory;MemoryMenu091(pop);pop.IsOpen=true;
+        });
+        DockPanel.SetDock(memory,Dock.Right);bar.Children.Add(memory);
         conversationTitle = ChatText("新对话", 14, "ink", true); conversationTitle.TextWrapping = TextWrapping.NoWrap; conversationTitle.TextTrimming = TextTrimming.CharacterEllipsis; conversationTitle.VerticalAlignment = VerticalAlignment.Center;
         bar.Children.Add(conversationTitle); var line = new Border { Child = bar, BorderThickness = new Thickness(0, 0, 0, 1) }; line.SetResourceReference(Border.BorderBrushProperty, "hair"); ChatRow(conversationPane, line, 0);
         conversationRows=new StackPanel();
@@ -257,7 +262,7 @@ sealed partial class Desk
     }
     void DeleteChat(HistoryRow chat)
     {
-        if(!e.Ask("删除此会话？",chat.Title+"\n"+Words.T("将删除此会话的消息、分析及附件索引。独立记忆、提示词收藏和原始文件保留。"))||SessionLocked||receipt!=null)return;
+        if(!e.Ask("删除此会话？",chat.Title+"\n"+WorkView.L("将删除本会话消息、分析、附件索引及从中自动学习的记录。手动记忆、提示词收藏和原始文件保留。","Messages, analyses, file links and memories learned from this chat will be removed. Manual memories, saved prompts and original files remain."))||SessionLocked||receipt!=null)return;
         bool active=CurrentChat(chat.Id);
         FlushDraft082();var next=e.Books.DeleteConversation(chat.Id);
         conversationDrafts.Remove(chat.Id);
@@ -706,7 +711,7 @@ sealed partial class Desk
             else receipt = new(sid, prompt, typed, file);
             // No await or nested message pump between checking the reviewed scope and the engine accepting it.
             string acceptedSid = e.Books.Session; e.Mode = "Chat"; reviewing = false;
-            var request = e.AI.WithReview(ticket, () => e.Chat(prompt, image, role, confirmed: true, regeneration:retry), scope.Context, Models.SystemText(scope.Persona,scope.Memories));
+            var request = e.AI.WithReview(ticket, () => e.Chat(prompt, image, role, confirmed: true, regeneration:retry), scope.Context, Models.SystemText(scope.Persona,scope.Memories),scope.Memories);
             if (file?.Png != null && (e.Busy || receipt == null)) { var record = e.Books.Read($"select id,body from msgs where sid={Db.Q(acceptedSid)} and role='user' order by id desc limit 1").FirstOrDefault(); if (record != null && record[1] == prompt) { lastImageSession = acceptedSid; lastChatImage = new(long.Parse(record[0]), file, role); } }
             await request;
             if(CurrentChat(sid)&&e.AI.EffortNote(s.Model(role)) is {Length:>0} note)ChatNotice(note);

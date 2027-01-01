@@ -10,9 +10,9 @@
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <EnableDefaultPageItems>false</EnableDefaultPageItems>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
-    <Version>0.9.0</Version>
-    <FileVersion>0.9.0.0</FileVersion>
-    <AssemblyVersion>0.9.0.0</AssemblyVersion>
+    <Version>0.9.1</Version>
+    <FileVersion>0.9.1.0</FileVersion>
+    <AssemblyVersion>0.9.1.0</AssemblyVersion>
     <Description>Living Companion</Description>
     <Product>MIU AI PET</Product>
     <AssemblyName>MIU-AI-PET</AssemblyName>
@@ -23,7 +23,7 @@
     <Content Include="src/Rendering/MIU.Renderer.dll" TargetPath="MIU.Renderer.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"/>
     <EmbeddedResource Include="assets/appearance/rest/idle.png" LogicalName="rest.png"/>
     <EmbeddedResource Include="src/Appearance/Studio.xaml" LogicalName="Studio.xaml"/>
-    <Content Include="assets/appearance/**/*;assets/webp/*;assets/pet-sounds.zip" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"/>
+    <Content Include="assets/appearance/Studio.ibl;assets/appearance/rest/*.png;assets/webp/*;assets/pet-sounds.zip" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"/>
     <EmbeddedResource Include="src/UI/Styles.xaml" LogicalName="Styles.xaml"/>
     <EmbeddedResource Include="src/UI/design-tokens.json" LogicalName="design-tokens.json"/>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26"/>

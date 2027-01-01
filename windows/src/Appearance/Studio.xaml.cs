@@ -20,7 +20,6 @@ public partial class Studio : UserControl
     private Look? before;
     private readonly Stack<Look> undo=new(), redo=new();
     private readonly List<Action> sync=new();
-    private readonly ImageSource[] thumbnails=new ImageSource[4];
     private readonly Dictionary<string,Look> saved;
     private readonly LookBook book;
     internal bool Uses(LookBook library)=>library==book;
@@ -45,7 +44,7 @@ public partial class Studio : UserControl
         View.LightEnd+=EndEdit;
         View.ZoomChanged+=ShowZoom;
         SizeChanged+=(_,_)=>Layout();
-        Unloaded+=(_,_)=>{CloseStage();Preview.Release();};
+        Unloaded+=(_,_)=>{CloseStage();ReleaseThumbnails();};
         IsVisibleChanged+=(_,_)=>{
             if(!IsVisible){
                 View.Compare=false;
@@ -53,6 +52,7 @@ public partial class Studio : UserControl
                 if(finishFlyout==null)EndEdit();
                 return;
             }
+            ScheduleThumbnails();
             if(finishFlyout!=null)return;
             if(book.Error!=null)Alert(L("未能读取上次外观。已临时使用珍珠白，保存前将保留原文件。","Could not read the last look. Using Porcelain. The original will be preserved on save."));
             else if(!book.HasLighting(Draft.Map))MissingEnvironment();
@@ -68,7 +68,6 @@ public partial class Studio : UserControl
         english=en;
         View.Reduced=reduce||!SystemParameters.ClientAreaAnimation;
         View.Samples=book.Plan.Samples;
-        for(int i=0;i<thumbnails.Length;i++)thumbnails[i]=Preview.Thumbnail(i,book);
         PaintTheme(useDark);
     }
     private bool Dirty=>!LookBook.Same(Draft,View.Applied);
@@ -211,20 +210,26 @@ public partial class Studio : UserControl
         pro=professional;tab=section;
         if(pro&&tab==1)View.Tool=1;
         if(View.Tool==1&&pro&&tab!=1)View.Tool=0;
-        BuildHeader();BuildOverlay();RefreshPanel();
+        BuildOverlay();RefreshPanel();
     }
     public void Part(int index){part=index;Mode(true,0);}
     private void SelectPart(int index)
     {
+        if(index>=5&&index<=9){
+            stylePage=3;wearSlot=index-4;
+            if(pro)Mode(true,5);else RefreshPanel();
+            return;
+        }
         if(index<0||index>=Parts.Length)return;
+        stylePage=index==2?2:index==3?1:0;
         part=index;
         if(View.Tool!=0){View.Tool=0;BuildOverlay();}
-        if(pro)Mode(true,0);else RefreshPanel();
+        if(pro)Mode(true,stylePage>0?5:0);else RefreshPanel();
     }
     private void Build()
     {
         View.English=english;
-        BuildHeader();BuildOverlay();BuildFooter();
+        BuildOverlay();BuildFooter();
         shownPreset=-2;RefreshPanel();
     }
     private void SyncValues()
@@ -236,6 +241,7 @@ public partial class Studio : UserControl
     }
     private void UpdateHistory()
     {
+        if(View.IsLoaded&&View.Fallback&&!book.Plan.Enabled)View.Source=Emergency.ForLook(Draft);
         if(undoButton==null||redoButton==null||status==null)return;
         undoButton.IsEnabled=undo.Count>0;redoButton.IsEnabled=redo.Count>0;
         var dirty=Dirty;

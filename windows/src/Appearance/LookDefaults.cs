@@ -91,7 +91,7 @@ public sealed partial class Look
     internal static bool Digest(string? hash)=>hash is {Length:64} && hash.All(Uri.IsHexDigit);
     internal static bool Valid(Look? l)
     {
-        if(l==null || l.Shell is <0 or >9 || l.Ears is <0 or >9 || l.Visor is <0 or >2 ||
+        if(l==null || !l.ValidParts() || l.Shell is <0 or >9 || l.Ears is <0 or >9 || l.Visor is <0 or >2 ||
            l.Map!="" && !Digest(l.Map) || l.Smart&&l.Aurora || l.Lights is not {Length:3})return false;
         if(!new[]{l.BodyColor,l.EarColor,l.EarLightColor,l.GlassColor,l.EyeColor,l.EyeGradient,l.RingColor}.All(ValidHex))return false;
         static bool Range(double v,double lo,double hi)=>v>=lo&&v<=hi;

@@ -26,7 +26,11 @@ class ReleaseTests(unittest.TestCase):
         ui='ConversationV4.cs MarkdownV4.cs RenaissanceDialog.cs RenaissanceSettings.cs RenaissanceShell.cs WorkspaceRenaissance.cs RoleRenaissance.cs ActivityRenaissance.cs design-tokens.json'.split()
         for n in [*('src/UI/'+f for f in ui),'src/Tests/RenaissanceQA.cs','src/Tests/ChatRenderV4Checks.cs']:self.assertIn(n,files)
         self.assertFalse({'assets/character/atlas.png','assets/character/hd-frames.zip','src/UI/expressions.png'} & set(files))
-        self.assertEqual(len([n for n in r['MEDIA'] if n.startswith('assets/appearance/rest/')]),16)
+        self.assertEqual(len([n for n in r['MEDIA'] if n.startswith('assets/appearance/rest/')]),48)
+        wardrobe='assets/appearance/wardrobe-stills.zip'
+        self.assertNotIn(wardrobe,r['MEDIA'])
+        self.assertNotIn(wardrobe,files)
+        self.assertTrue({'src/Appearance/WardrobeStills.cs','src/Appearance/StillCache.cs'}<=files.keys())
         self.assertTrue({'installer/Pearl.bin','src/Appearance/Studio.xaml','assets/appearance/Studio.ibl','assets/webp/MIU.WebP.dll'}<=files.keys())
         self.assertFalse(any(n.startswith(('release/','backups/')) for n in files))
         self.assertEqual(r['digest'](files[r['ICON']]),r['ICON_SHA'])
@@ -47,8 +51,8 @@ class ReleaseTests(unittest.TestCase):
         files={n:('synthetic:'+n).encode() for n in r['CONFIG']+['db/memory.db','db/chat-history.db','config/settings.json']}
         obj=b'fixture attachment';h=hashlib.sha256(obj).hexdigest();files['payload/originals/'+h.upper()+'.txt']=obj
         files['stickers/registry.json']=b'{"Version":1,"Items":[]}'
-        files['manifest.json']=json.dumps(dict(app='MIU AI PET',version='0.9.0',schema=1,database=1,resources='MIU-V3-RT',kind='完整',files=list(files))).encode()
-        files['backup-version.json']=b'{"software":"0.9.0","database":1,"format":1}'
+        files['manifest.json']=json.dumps(dict(app='MIU AI PET',version='0.9.1',schema=1,database=1,resources='MIU-V3-RT',kind='完整',files=list(files))).encode()
+        files['backup-version.json']=b'{"software":"0.9.1","database":1,"format":1}'
         files['checksums.sha256']='\n'.join(hashlib.sha256(b).hexdigest()+'  '+n for n,b in files.items() if n not in ('manifest.json','backup-version.json')).encode()
         zpath=self.t/'owner.zip'
         with zipfile.ZipFile(zpath,'x') as z:

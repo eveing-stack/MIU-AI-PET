@@ -55,15 +55,18 @@ internal sealed class StickerStage
     }
     Optics gpu;
     double last=-1,retry;
-    bool background;
+    bool background,membershipChanged;
     bool? enabled;
     internal int Count=>active.Count;
     internal StickerStage(StickerEngine engine){this.engine=engine;}
     internal void Add(StickerPlayer view){
-        if(active.Add(view)&&active.Count==1)CompositionTarget.Rendering+=Tick;
+        if(!active.Add(view))return;
+        membershipChanged=true;
+        if(active.Count==1)CompositionTarget.Rendering+=Tick;
     }
     internal void Remove(StickerPlayer view){
         if(!active.Remove(view))return;
+        membershipChanged=true;
         view.Disconnect();
         if(active.Count!=0)return;
         CompositionTarget.Rendering-=Tick;
@@ -82,12 +85,14 @@ internal sealed class StickerStage
         if(DisplayPower.Paused){last=-1;return;}
         int rate=engine.TargetHz;
         if(background&&engine.LimitBackground)rate=Math.Min(30,rate);
-        if(last>=0&&time>=last&&time-last+.0005<1d/rate)return;
+        // A newly visible row needs a first image even if the previous row just rendered.
+        if(!membershipChanged&&last>=0&&time>=last&&time-last+.0005<1d/rate)return;
         double delta=last<0?0:Math.Clamp(time-last,0,.1);
         last=time;
         bool use=engine.Realtime;
         if(enabled!=use){enabled=use;retry=0;if(!use)Recover(time);}
         if(!use||gpu==null&&time<retry){
+            membershipChanged=false;
             foreach(var p in active)if(!p.HasFrame)p.Still();
             return;
         }
@@ -105,15 +110,22 @@ internal sealed class StickerStage
             frame.AddRange(active);
             frame.RemoveAll(view=>!view.CheckVisibility());
             if(frame.Count==0)return;
-            int pixels=frame[0].Pixels(book);
-            // Keep mixed sizes and large exports on their own targets. Bound the shared pair to 2K per side.
-            bool batch=frame.Count>=3&&frame.Count<=64&&Math.Ceiling(Math.Sqrt(frame.Count))*pixels<=2048&&BubbleMotion.Animate;
+            // Nearby sizes can share the two buffers at the largest cell resolution.
+            // Keep exports separate and cap each sheet at 2K per side.
+            int pixels=0,smallest=int.MaxValue;
+            bool batch=frame.Count>=3&&frame.Count<=64&&BubbleMotion.Animate&&!book.Plan.Reduce;
             background=true;
             foreach(var view in frame){
-                if(view.Pixels(book)!=pixels)batch=false;
+                int cell=view.Pixels(book);
+                pixels=Math.Max(pixels,cell);
+                smallest=Math.Min(smallest,cell);
+                if(view.Shot!=null)batch=false;
                 if(view.InForeground)background=false;
             }
-            if(sheet!=null&&(!batch||pixels!=sheet.size||frame.Count>sheet.cols*sheet.cols))ReleaseSheets();
+            batch&=pixels<=smallest*1.5&&Math.Ceiling(Math.Sqrt(frame.Count))*pixels<=2048;
+            // Cloth state belongs to a surface tile. Never reuse another message's simulation after scrolling.
+            if(sheet!=null&&(membershipChanged||!batch||pixels!=sheet.size||frame.Count>sheet.cols*sheet.cols))ReleaseSheets();
+            membershipChanged=false;
             if(batch&&sheet==null){
                 int cols=(int)Math.Ceiling(Math.Sqrt(frame.Count));
                 sheet=new StickerSurface(gpu,pixels,cols);

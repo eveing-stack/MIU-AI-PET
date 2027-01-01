@@ -34,15 +34,15 @@ using Forms = System.Windows.Forms;
 [assembly: AssemblyCompany("EVEING")]
 [assembly: AssemblyCopyright("© 2026 EVEING")]
 
-[assembly: AssemblyVersion("0.9.0.0")]
+[assembly: AssemblyVersion("0.9.1.0")]
 
-[assembly: AssemblyFileVersion("0.9.0.0")]
+[assembly: AssemblyFileVersion("0.9.1.0")]
 
 namespace Miu {
 
 static class Program {
 
-    internal const string Version = "0.9.0";
+    internal const string Version = "0.9.1";
 
     const string Edition = "Living Companion";
 
@@ -132,6 +132,18 @@ static class Program {
 
             output=Value("--out");
 
+            bool portable=Has("--portable")||File.Exists(Path.Combine(U.App,"portable.flag"));
+            if(Has("--prepare-stills")){
+                using var log=new StreamWriter(Console.OpenStandardOutput(),new UTF8Encoding(false)){AutoFlush=true};
+                var timer=Stopwatch.StartNew();
+                return MiuStudio.StillCache.Prepare(output!=null?Path.GetFullPath(output):portable?U.App:U.Local,n=>{
+                    if(n==0||n==MiuStudio.WardrobeStills.Count||timer.ElapsedMilliseconds>=150){
+                        log.WriteLine(n+"/"+MiuStudio.WardrobeStills.Count);
+                        timer.Restart();
+                    }
+                });
+            }
+
             if(Has("--version")||Has("--help")){Output(Has("--version")?Version:Help,output);return 0;}
 
             if(int.TryParse(Value("--restart-after"),out int pid)) try {using var p=Process.GetProcessById(pid);p.WaitForExit(6500);}catch(ArgumentException){}
@@ -145,8 +157,6 @@ static class Program {
             if(report!=null)report=Path.GetFullPath(report);
 
             bool headless=Has("--verify-image-results")||Has("--verify-messages")||Has("--disable-local-budget")||Has("--verify-catalog-inference")||Has("--check-provider")||Has("--diagnose")||Has("--backup")||Has("--export-native")||Has("--import");
-
-            bool portable=Has("--portable")||File.Exists(Path.Combine(U.App,"portable.flag"));
 
             var isolated=report==null?null:Path.Combine(report,"isolated");
 
@@ -200,7 +210,9 @@ static class Program {
 
             var app=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};
 
-            Brand326.Register();Material.InstallMotion();Words.English=st.Get("language")=="en-US";using var eng=new Engine(st);using var quit=new CancellationTokenSource();
+            using var quit=new CancellationTokenSource();
+            if(report==null)MiuStudio.StillCache.Start(portable?U.App:U.Local,quit.Token);
+            Brand326.Register();Material.InstallMotion();Words.English=st.Get("language")=="en-US";using var eng=new Engine(st);
 
             var listener=Task.Run(()=>Listen(name,app,eng,quit.Token));
 

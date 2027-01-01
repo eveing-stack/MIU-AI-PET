@@ -37,7 +37,9 @@ sealed partial class Store
         appearance=new LookBook(p){Plan=ReadPlan(),Dark=Material.Dark,MaximumHz=Int("fps",0),Paused=()=>DisplayPower.Paused};
     }
     internal void UpdatePlan(){
+        bool wasEnabled=Appearance.Plan.Enabled;
         Appearance.Plan=ReadPlan();
+        if(!wasEnabled&&Appearance.Plan.Enabled)Appearance.RefreshStill();
         Appearance.Dark=Material.Dark;
         Appearance.MaximumHz=Int("fps",0);
     }

@@ -25,7 +25,7 @@ namespace Miu {sealed class Pet:Window {readonly Store s;readonly Action<string>
  internal void Interact(){
     lastInteraction=watch.Elapsed.TotalSeconds;
     if(frameClock!=null&&nextFrame-lastInteraction>.016){nextFrame=0;frameClock.Schedule(0);}
-    states.Remove("manual");
+    states.Remove("manual");CancelIdleSticker();
     if(active=="Sleep"&&!states.ContainsKey("wake"))Set("wake","WakeUp",7,1.25);
  }
  double lastStroke,petDistance,restUntil;
@@ -40,19 +40,31 @@ namespace Miu {sealed class Pet:Window {readonly Store s;readonly Action<string>
     restUntil=now+2.8;petDistance=0;Set("nuzzle","Happy",7,2.2);
  }
  // DirectComposition supplies the visible pixels, WPF retains a hit area for petting and dragging.
- static readonly ImageSource hitShape=HitShape();
- static ImageSource HitShape(){
-    var g=new DrawingGroup();
-    using(var dc=g.Open()){
-        var brush=new SolidColorBrush(Color.FromArgb(1,0,0,0));
-        dc.DrawRectangle(Brushes.Transparent,null,new Rect(0,0,100,100));
-        dc.DrawEllipse(brush,null,new Point(50,54),41,34);
-        dc.DrawGeometry(brush,null,Geometry.Parse("M 15,33 L 14,11 Q 17,7 36,23 Z M 85,33 L 86,11 Q 83,7 64,23 Z"));
+ Look stillLook;
+ ImageSource hitShape;
+ Look hitLook;
+ double settleHitAt=double.PositiveInfinity;
+ ImageSource HitShape(Look look){
+    // Refresh on release and after the hem settles. Avoid a GPU readback on every mouse move.
+    if(ReferenceEquals(hitLook,look)&&watch.Elapsed.TotalSeconds<settleHitAt)return hitShape;
+    const int size=192;
+    if(!gpu.Draw(size))return hitShape;
+    var bytes=new byte[size*size*4];
+    gpu.Frame.CopyPixels(bytes,size*4,0);
+    for(int i=0;i<bytes.Length;i+=4){
+        bytes[i]=bytes[i+1]=bytes[i+2]=0;
+        bytes[i+3]=(byte)(bytes[i+3]>=72?1:0);
     }
-    var shape=new DrawingImage(g);shape.Freeze();return shape;
+    var shape=BitmapSource.Create(size,size,96,96,PixelFormats.Pbgra32,null,bytes,size*4);
+    if(watch.Elapsed.TotalSeconds>=settleHitAt)settleHitAt=double.PositiveInfinity;
+    shape.Freeze();hitLook=look;return hitShape=shape;
  }
  Image portrait;
- internal Image Portrait {get=>portrait;set{portrait=value;RefreshRenderer();}}
+ internal Image Portrait {get=>portrait;set{
+    portrait=value;
+    if(portrait!=null&&!Accelerated&&image.Source!=null&&image.Source!=hitShape)portrait.Source=image.Source;
+    RefreshRenderer();
+ }}
  double nextPreview;
  IntPtr nativeWindow;
  RealtimePet gpu;
@@ -64,11 +76,13 @@ namespace Miu {sealed class Pet:Window {readonly Store s;readonly Action<string>
     gpu?.Dispose();gpu=null;
     if(s.Appearance.Plan.Enabled)gpu=new RealtimePet(false,s.Appearance);
     Mode=Accelerated?"Direct3D 11":StaticLabel();
-    if(!Accelerated)image.Source=Emergency.Still(Clip(active));
+    if(!Accelerated)image.Source=Still(s.Appearance.Applied,active);
     retry=watch.Elapsed.TotalSeconds+12;
     lastTime=nextFrame=0;
  }
- Point down,start;public double FPS,PoseFPS;public string State=>active;public static string ClipFor(string state)=>Clip(state);public bool Pass,Fixed;public string Error="";public string Mode="";public bool Dead{get;private set;} public bool EverShown;public long RenderPulse;public BitmapSource LiveFrame=>Accelerated?gpu.Snapshot():image.Source as BitmapSource;
+ Point down,start,previousPointer;
+ Vector travel;
+ public double FPS,PoseFPS;public string State=>active;public static string ClipFor(string state)=>Clip(state);public bool Pass,Fixed;public string Error="";public string Mode="";public bool Dead{get;private set;} public bool EverShown;public long RenderPulse;public BitmapSource LiveFrame=>Accelerated?gpu.Snapshot():image.Source as BitmapSource;
  internal int Resolution=>gpu?.Resolution??0;
  FrameClock frameClock;
  bool timerFallback;
@@ -89,56 +103,157 @@ namespace Miu {sealed class Pet:Window {readonly Store s;readonly Action<string>
     frameClock?.Dispose();frameClock=null;
     if((IsVisible||Portrait!=null)&&!Dead)CompositionTarget.Rendering+=Render;
  }
- public Pet(Store st,Vault v,Action<string> a){s=st;action=a;Sounds=new PetSounds(s);Title=Words.T("MIU AI PET · 悬浮伙伴");WindowStyle=WindowStyle.None;AllowsTransparency=true;Background=Brushes.Transparent;ResizeMode=ResizeMode.NoResize;ShowInTaskbar=false;Topmost=s.Bool("top");UseLayoutRounding=true;SnapsToDevicePixels=true;image.SnapsToDevicePixels=true;Content=image;RenderOptions.SetBitmapScalingMode(image,BitmapScalingMode.HighQuality);image.Source=Emergency.Still();RendererPreference();ApplySize();var area=SystemParameters.WorkArea;Left=double.TryParse(s.Get("x"),out var x)&&double.IsFinite(x)&&Math.Abs(x)<100000?x:area.Right-Width-26;Top=double.TryParse(s.Get("y"),out var y)&&double.IsFinite(y)&&Math.Abs(y)<100000?y:area.Bottom-Height-18;MouseEnter+=(_,_)=>{if(active!="Sleep"){Interact();Set("hover","Curious",6,1.1);}};
+ public Pet(Store st,Vault v,Action<string> a,StickerEngine stickers){s=st;library=stickers;action=a;Sounds=new PetSounds(s);Title=Words.T("MIU AI PET · 悬浮伙伴");WindowStyle=WindowStyle.None;AllowsTransparency=true;Background=Brushes.Transparent;ResizeMode=ResizeMode.NoResize;ShowInTaskbar=false;Topmost=s.Bool("top");UseLayoutRounding=true;SnapsToDevicePixels=true;image.SnapsToDevicePixels=true;Content=image;RenderOptions.SetBitmapScalingMode(image,BitmapScalingMode.HighQuality);image.Source=Emergency.Still();RendererPreference();ApplySize();var area=SystemParameters.WorkArea;Left=double.TryParse(s.Get("x"),out var x)&&double.IsFinite(x)&&Math.Abs(x)<100000?x:area.Right-Width-26;Top=double.TryParse(s.Get("y"),out var y)&&double.IsFinite(y)&&Math.Abs(y)<100000?y:area.Bottom-Height-18;MouseEnter+=(_,_)=>{if(active!="Sleep"){Interact();Set("hover","Curious",6,1.1);}};
  hold.Tick+=(_,_)=>{hold.Stop();if(Dead||!IsVisible||!IsMouseCaptured||drag||wasAsleep)return;longPress=true;Set("hold","Curious",11,2.4);};
  MouseLeftButtonDown+=(_,ev)=>{
     longPress=false;hold.Start();
     openBubble.Stop();wasAsleep=active=="Sleep"||states.TryGetValue("manual",out var sleep)&&sleep.state=="Sleep";
-    down=PointToScreen(ev.GetPosition(this));start=new Point(Left,Top);drag=false;CaptureMouse();
+    down=previousPointer=PointToScreen(ev.GetPosition(this));start=new Point(Left,Top);drag=false;CaptureMouse();
  };
  MouseMove+=(_,ev)=>{
     if(!IsMouseCaptured&&ev.LeftButton==MouseButtonState.Released)Stroke(ev.GetPosition(this));
     if(!IsMouseCaptured||ev.LeftButton!=MouseButtonState.Pressed)return;
-    var now=PointToScreen(ev.GetPosition(this));var delta=now-down;
-    var dpi=VisualTreeHelper.GetDpi(this);
-    if(!drag&&delta.Length>5*dpi.DpiScaleX){drag=true;hold.Stop();states.Remove("hold");Interact();taps=0;}
-    if(drag&&!Fixed){Left=start.X+delta.X/dpi.DpiScaleX;Top=start.Y+delta.Y/dpi.DpiScaleY;Set("drag","Relaxed",11,.2);}
+    MoveCaptured(PointToScreen(ev.GetPosition(this)),VisualTreeHelper.GetDpi(this));
  };
  MouseLeftButtonUp+=(_,ev)=>{
     if(!IsMouseCaptured)return;
-    hold.Stop();bool moved=drag;drag=false;ReleaseMouseCapture();
+    if(drag)MoveCaptured(PointToScreen(ev.GetPosition(this)),VisualTreeHelper.GetDpi(this));
+    hold.Stop();bool moved=drag;ReleaseMouseCapture();
     if(moved){if(!Fixed){ScreenClamp(true);SavePos();}return;}
     if(!longPress)Tap(wasAsleep,watch.Elapsed.TotalSeconds);
  };
  openBubble.Tick+=(_,_)=>{openBubble.Stop();if(!Dead&&IsVisible&&!IsMouseCaptured)action("bubble");};
- LostMouseCapture+=(_,_)=>{hold.Stop();drag=false;states.Remove("drag");};
+ LostMouseCapture+=(_,_)=>{
+    if(drag&&!Fixed){
+        hitLook=null;settleHitAt=watch.Elapsed.TotalSeconds+.72;
+    }
+    hold.Stop();drag=false;states.Remove("drag");
+ };
  MouseRightButtonUp+=(_,_)=>{openBubble.Stop();Sounds.Play("Menu");Interact();action("menu");};
- IsVisibleChanged+=(o,e)=>{if(!IsVisible){Sounds.Stop();openBubble.Stop();hold.Stop();}RefreshRenderer();};
+ IsVisibleChanged+=(o,e)=>{if(!IsVisible){Sounds.Stop();openBubble.Stop();hold.Stop();ResetReactions();}RefreshRenderer();};
  SourceInitialized+=(_,_)=>{nativeWindow=new WindowInteropHelper(this).Handle;DisplayHz=RefreshRate();power=new DisplayPower(nativeWindow);};
  DpiChanged+=(_,_)=>nextCheck=0;
  Closed+=(o,e)=>{Dead=true;frameClock?.Dispose();frameClock=null;power?.Dispose();hold.Stop();openBubble.Stop();Sounds.Dispose();CompositionTarget.Rendering-=Render;gpu?.Dispose();SavePos();};}
+ void MoveCaptured(Point now,DpiScale dpi){
+    var delta=now-down;
+    if(!drag&&delta.Length>5*dpi.DpiScaleX){drag=true;hold.Stop();states.Remove("hold");Interact();taps=0;}
+    if(!drag)return;
+    var move=now-previousPointer;
+    previousPointer=now;
+    if(Fixed||move==default)return;
+    // Convert each segment once at the current DPI. Snapping is not part of the gesture.
+    var step=new Vector(move.X/dpi.DpiScaleX,move.Y/dpi.DpiScaleY);
+    travel+=step;
+    start+=step;
+    Left=start.X;Top=start.Y;
+    Set("drag","Relaxed",11,.2);
+ }
  readonly DispatcherTimer openBubble=new(){Interval=TimeSpan.FromMilliseconds(310)};
  bool wasAsleep;
+ readonly StickerEngine library;
+ readonly Queue<string> remaining=new();
+ string[] lastPool;
+ string lastSticker;
+ double nextIdleSticker;
+ string NextSticker(double availableSeconds=double.PositiveInfinity){
+    var pool=library.Reactions;
+    if(pool.Length==0)return null;
+    if(lastPool==null||!pool.SequenceEqual(lastPool)){
+        remaining.Clear();lastPool=pool;
+    }
+    if(remaining.Count==0){
+        var shuffled=pool.ToArray();
+        Random.Shared.Shuffle(shuffled);
+        if(shuffled.Length>1&&shuffled[0]==lastSticker)(shuffled[0],shuffled[1])=(shuffled[1],shuffled[0]);
+        foreach(var id in shuffled)remaining.Enqueue(id);
+    }
+    if(StickerSeconds(remaining.Peek())>availableSeconds)return null;
+    return lastSticker=remaining.Dequeue();
+ }
+ double StickerSeconds(string id)=>StickerMotion.Duration(id[4..])*100/Math.Clamp(s.Int("speed",100),25,200);
+ void CancelIdleSticker(){
+    nextIdleSticker=0;
+    states.Remove("ambientSticker");
+    Sounds.StopIdle();
+ }
+ internal void ResetReactions(){
+    CancelIdleSticker();
+    if(!s.Bool("tapStickers")&&states.TryGetValue("touch",out var tap)&&tap.state.StartsWith("miu-",StringComparison.Ordinal)){
+        states.Remove("touch");Sounds.Stop();
+    }
+ }
+ void IdleSticker(double now,double untilSleep){
+    if(!IsVisible||drag||IsMouseCaptured||!BubbleMotion.Animate||!s.Bool("idleStickers")||untilSleep<=0){
+        CancelIdleSticker();return;
+    }
+    if(states.Count>0){nextIdleSticker=0;return;}
+    if(nextIdleSticker<=0){
+        int min=15<<Math.Clamp(s.Int("idleStickerRange",1),0,3);
+        nextIdleSticker=now+min*(1+Random.Shared.NextDouble());
+    }
+    if(now<nextIdleSticker)return;
+    nextIdleSticker=0;
+    var id=NextSticker(untilSleep);
+    if(id==null)return;
+    Set("ambientSticker",id,1,StickerSeconds(id));
+    if(s.Bool("idleStickerSounds"))Sounds.PlayIdle(id);
+ }
  int taps,expression;
  double lastTap=-1;
  static readonly string[] expressions={"Happy","Wink","Curious","Surprised","Greeting"};
  internal string Tap(bool wake,double now){
     Interact();openBubble.Stop();
     taps=wake||now-lastTap>.31?1:taps+1;lastTap=now;
-    string reaction=wake?"WakeUp":taps switch{1=>expressions[expression++%expressions.Length],2=>"Greeting",3=>"Excited",4=>"Wink",_=>"Confused"};
+    string sticker=!wake&&s.Bool("tapStickers")?NextSticker():null;
+    string reaction=wake?"WakeUp":sticker??taps switch{1=>expressions[expression++%expressions.Length],2=>"Greeting",3=>"Excited",4=>"Wink",_=>"Confused"};
     gpu?.life.Tap(taps,wake);
-    states.Remove("wake");Set("touch",reaction,12,wake?2.2:taps>=3?2.4:1.6);
-    Sounds.Play(wake?"WakeUp":taps==1?"Tap":reaction);
+    states.Remove("wake");Set("touch",reaction,12,sticker!=null?StickerSeconds(sticker):wake?2.2:taps>=3?2.4:1.6);
+    Sounds.Play(sticker??(wake?"WakeUp":taps==1?"Tap":reaction));
     if(!wake&&taps==1)openBubble.Start();
     return reaction;
  }
- void SavePos(){s.S["x"]=Left;s.S["y"]=Top;}public void ApplySize(){double size=Math.Clamp(s.Int("size",100),40,500)/100d;Width=220*size;Height=240*size;}public void ScreenClamp(bool snap){var h=new WindowInteropHelper(this).Handle;if(h==IntPtr.Zero)return;var screens=Forms.Screen.AllScreens;var current=Forms.Screen.FromHandle(h);var rect=current.WorkingArea;var dpi=VisualTreeHelper.GetDpi(this);var loc=PointToScreen(new Point(0,0));if(!screens.Any(sc=>sc.WorkingArea.IntersectsWith(new System.Drawing.Rectangle((int)loc.X,(int)loc.Y,(int)(Width*dpi.DpiScaleX),(int)(Height*dpi.DpiScaleY))))){Left=SystemParameters.WorkArea.Right-Width;Top=SystemParameters.WorkArea.Bottom-Height;}if(snap&&s.Bool("snap")){if(Math.Abs(loc.X-rect.Left)<30)Left+=(rect.Left-loc.X)/dpi.DpiScaleX;else if(Math.Abs(loc.X+Width*dpi.DpiScaleX-rect.Right)<30)Left+=(rect.Right-loc.X)/dpi.DpiScaleX-Width;}}public void NextScreen(){var h=new WindowInteropHelper(this).Handle;var screens=Forms.Screen.AllScreens;var other=screens[(Array.FindIndex(screens,x=>x.DeviceName==Forms.Screen.FromHandle(h).DeviceName)+1)%screens.Length];var r=other.WorkingArea;Win.MoveWindow(h,r.Left+30,r.Top+50,(int)(Width*VisualTreeHelper.GetDpi(this).DpiScaleX),(int)(Height*VisualTreeHelper.GetDpi(this).DpiScaleY),true);SavePos();}public void Through(bool on){var h=new WindowInteropHelper(this).Handle;Win.SetStyle(h,-20,new IntPtr(on?Win.GetStyle(h,-20).ToInt64()|0x20:Win.GetStyle(h,-20).ToInt64()&~0x20L));Pass=on;}public void Set(string channel,string state,int rank,double seconds){if(!U.States.Contains(state))return;if(seconds<=0)states.Remove(channel);else{
+ void SavePos(){s.S["x"]=Left;s.S["y"]=Top;}public void ApplySize(){double size=Math.Clamp(s.Int("size",100),40,500)/100d;Width=220*size;Height=240*size;}public void ScreenClamp(bool snap){var h=new WindowInteropHelper(this).Handle;if(h==IntPtr.Zero)return;var screens=Forms.Screen.AllScreens;var current=Forms.Screen.FromHandle(h);var rect=current.WorkingArea;var dpi=VisualTreeHelper.GetDpi(this);var loc=PointToScreen(new Point(0,0));if(!screens.Any(sc=>sc.WorkingArea.IntersectsWith(new System.Drawing.Rectangle((int)loc.X,(int)loc.Y,(int)(Width*dpi.DpiScaleX),(int)(Height*dpi.DpiScaleY))))){Left=SystemParameters.WorkArea.Right-Width;Top=SystemParameters.WorkArea.Bottom-Height;}if(snap&&s.Bool("snap")){if(Math.Abs(loc.X-rect.Left)<30)Left+=(rect.Left-loc.X)/dpi.DpiScaleX;else if(Math.Abs(loc.X+Width*dpi.DpiScaleX-rect.Right)<30)Left+=(rect.Right-loc.X)/dpi.DpiScaleX-Width;}}public void NextScreen(){var h=new WindowInteropHelper(this).Handle;var screens=Forms.Screen.AllScreens;var other=screens[(Array.FindIndex(screens,x=>x.DeviceName==Forms.Screen.FromHandle(h).DeviceName)+1)%screens.Length];var r=other.WorkingArea;Win.MoveWindow(h,r.Left+30,r.Top+50,(int)(Width*VisualTreeHelper.GetDpi(this).DpiScaleX),(int)(Height*VisualTreeHelper.GetDpi(this).DpiScaleY),true);SavePos();}public void Through(bool on){var h=new WindowInteropHelper(this).Handle;Win.SetStyle(h,-20,new IntPtr(on?Win.GetStyle(h,-20).ToInt64()|0x20:Win.GetStyle(h,-20).ToInt64()&~0x20L));Pass=on;}public void Set(string channel,string state,int rank,double seconds){if(!U.States.Contains(state)&&!((channel is "preview" or "touch" or "ambientSticker")&&StickerEngine.Builtins.Any(b=>b.Id==state)))return;if(seconds<=0)states.Remove(channel);else{
+    if(channel!="ambientSticker")CancelIdleSticker();
     states[channel]=(state,rank,watch.Elapsed.TotalSeconds+seconds);
     if(channel!="preview"&&state is "Thinking" or "Working" or "Searching")states.Remove("hold");
+    if(channel is "touch" or "preview"){
+        // These two explicit requests have equal priority. Do not let an older one mask the new cue.
+        string other=channel=="touch"?"preview":"touch";
+        if(states.TryGetValue(other,out var pending)&&pending.rank<=rank)states.Remove(other);
+        if(channel=="preview")openBubble.Stop();
+        // Software composition may be throttled. Submit the still before playing its sound.
+        if(!Accelerated&&IsVisible&&!Dead&&!DisplayPower.Paused){nextFrame=0;Render(this,EventArgs.Empty);}
+    }
  }}
- static string Clip(string state)=>state switch{"Happy"=>"happy","Excited"=>"excited","Thinking" or "Seeing" or "Confused"=>"thinking","Listening" or "Waiting"=>"waiting","Speaking" or "Greeting"=>"greeting","Working" or "Searching"=>"working","Sleep"=>"sleep","WakeUp"=>"wake-up","Surprised" or "Curious"=>"surprised","Angry"=>"angry","Sad" or "Failed"=>"failed","Success"=>"success","Wink"=>"wink","Relaxed"=>"deep-idle",_=>"idle"}; 
+ static string Clip(string state)=>state.StartsWith("miu-",StringComparison.Ordinal)?state[4..]:state switch{
+    "WakeUp"=>"wake-up","Relaxed"=>"deep-idle",
+    "Happy" or "Excited" or "Thinking" or "Seeing" or "Confused" or "Listening" or "Waiting" or "Speaking" or
+    "Greeting" or "Working" or "Searching" or "Sleep" or "Surprised" or "Curious" or "Angry" or "Sad" or
+    "Failed" or "Success" or "Wink"=>state.ToLowerInvariant(),_=>"idle"};
+ static BitmapSource Still(Look look,string state){
+    string clip=Clip(state);
+    var frame=Emergency.Resolve(look,clip,out bool noPose);
+    // The companionship sticker shares the resting pose. A cached custom mix may also have only one still.
+    if(!state.StartsWith("miu-",StringComparison.Ordinal)||clip!="idle"&&!noPose)return frame;
+    var sticker=StickerEngine.Builtins.First(x=>x.Id==state);
+    var label=new FormattedText(Words.T(sticker.Name),System.Globalization.CultureInfo.CurrentUICulture,
+        FlowDirection.LeftToRight,new Typeface(new FontFamily("Segoe UI, Microsoft YaHei UI"),FontStyles.Normal,FontWeights.SemiBold,FontStretches.Normal),27,Brushes.White,1);
+    int size=frame.PixelWidth;
+    var visual=new DrawingVisual();
+    using(var dc=visual.RenderOpen()){
+        dc.PushTransform(new ScaleTransform(size/512d,size/512d));
+        dc.DrawImage(frame,new Rect(0,0,512,512));
+        double width=label.Width+78,left=(512-width)/2;
+        dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromArgb(238,23,41,74)),new Pen(Brushes.White,2),new Rect(left,451,width,52),26,26);
+        dc.DrawImage(Emergency.Still(clip),new Rect(left+5,455,44,44));
+        dc.DrawText(label,new Point(left+56,477-label.Height/2));
+        dc.Pop();
+    }
+    var result=new RenderTargetBitmap(size,size,96,96,PixelFormats.Pbgra32);
+    result.Render(visual);result.Freeze();return result;
+ }
  DisplayPower power;
- string StaticLabel()=>s.Bool("realtime3d")?(Words.English?"Static · GPU unavailable":"静态 · GPU 暂不可用"):(Words.English?"Static · 3D off":"静态 · 3D 已关闭");
+ internal string StaticLabel()=>s.Bool("realtime3d")?(Words.English?"Static · GPU unavailable":"静态 · GPU 暂不可用"):(Words.English?"Static · 3D off":"静态 · 3D 已关闭");
  internal void ResumeRendering(){nextCheck=nextFrame=lastTime=0;RenderPulse=Environment.TickCount64;RefreshRenderer();}
  void Render(object o,EventArgs e){
     RenderPulse=Environment.TickCount64;
@@ -159,9 +274,14 @@ namespace Miu {sealed class Pet:Window {readonly Store s;readonly Action<string>
     if(t+.001<nextFrame)return;
     nextFrame=t-nextFrame>1d/fps?t+1d/fps:nextFrame+1d/fps;
     if(states.Count!=0){
-        foreach(var k in states.Where(v=>v.Value.until<t).Select(v=>v.Key).ToArray())states.Remove(k);
+        foreach(var k in states.Where(v=>v.Value.until<t).Select(v=>v.Key).ToArray()){
+            if(k=="ambientSticker")Sounds.StopIdle();
+            states.Remove(k);
+        }
     }
-    var state=states.Count==0?(IdleSeconds>=60*Math.Clamp(s.Int("sleep",10),1,240)?"Sleep":"Idle"):states.Values.MaxBy(v=>v.rank).state;
+    double untilSleep=60*Math.Clamp(s.Int("sleep",10),1,240)-IdleSeconds;
+    IdleSticker(t,untilSleep);
+    var state=states.Count==0?(untilSleep<=0?"Sleep":"Idle"):states.Values.MaxBy(v=>v.rank).state;
     bool changed=state!=active;
     if(changed){active=state;switchedAt=t;}
     var phase=(t-switchedAt)*Math.Clamp(s.Int("speed",100),25,200)/100d;
@@ -179,13 +299,13 @@ namespace Miu {sealed class Pet:Window {readonly Store s;readonly Action<string>
     }
     double speed=Math.Clamp(s.Int("speed",100),25,200)/100d;
     gpu.Motion(state,phase,lastTime>0?t-lastTime:1d/fps,speed,Math.Clamp(s.Int("hoverAmplitude",3),0,10),
-        gazeX,gazeY,drag,Left,BubbleMotion.Animate,Top);
+        gazeX,gazeY,drag&&!Fixed,travel.X,BubbleMotion.Animate,travel.Y);
     lastTime=t;
     var dpi=VisualTreeHelper.GetDpi(this);
     int physical=(int)Math.Ceiling(Math.Min(ActualWidth*dpi.DpiScaleX,ActualHeight*dpi.DpiScaleY));
     int pixels=Math.Clamp((int)Math.Ceiling(physical*s.Appearance.Plan.Scale*Budget.Size),64,6144);
     if(IsVisible&&nativeWindow!=IntPtr.Zero&&physical>0&&gpu.Paint(nativeWindow,pixels,(int)Math.Round(ActualWidth*dpi.DpiScaleX),(int)Math.Round(ActualHeight*dpi.DpiScaleY))){
-        ImageSource frame=gpu.Composited?hitShape:gpu.Frame;
+        ImageSource frame=gpu.Composited?HitShape(gpu.Look):gpu.Frame;
         if(image.Source!=frame)image.Source=frame;
         Mode=gpu.Composited?"Direct3D 11 · DXGI":"Direct3D 11";
         if(lastFrame>0)LastFrameMs=(t-lastFrame)*1000;
@@ -197,8 +317,9 @@ namespace Miu {sealed class Pet:Window {readonly Store s;readonly Action<string>
     }
     if(!Accelerated){Mode=StaticLabel();retry=t+12;changed=true;}
     }
-    if(!Accelerated&&(changed||image.Source==hitShape||image.Source==null)){
-        image.Source=Emergency.Still(Clip(state));completions++;
+    if(!Accelerated&&(changed||image.Source==hitShape||image.Source==null||stillLook!=s.Appearance.Applied)){
+        stillLook=s.Appearance.Applied;
+        image.Source=Still(stillLook,state);completions++;
     }
     if(Portrait!=null&&(!Accelerated||IsVisible&&!gpu.Composited)&&Portrait.Source!=image.Source)Portrait.Source=image.Source;
     if(frameClock==null&&!timerFallback&&IsVisible&&gpu?.Composited==true)RefreshRenderer();

@@ -1,18 +1,18 @@
-# MIU AI PET · Windows V0.9.0
+# MIU AI PET · Windows V0.9.1
 
 [简体中文](#zh) · [English](#en) · [LICENSE](../LICENSE) · [Third-party notices](THIRD-PARTY-NOTICES.txt)
 
 <a id="zh"></a>
 ## 在 Windows 上构建
 
-这是 V0.9.0 的 Windows 程序源码。仅限非商业用途。分享时须保留 EVEING 署名和完整许可，提供该版本的完整对应源码，并沿用相同条款。角色、品牌和视听素材保留权利。详见[非商业源码许可](../LICENSE)。
+这是 V0.9.1 的 Windows 程序源码。仅限非商业用途。分享时须保留 EVEING 署名和完整许可，提供该版本的完整对应源码，并沿用相同条款。角色、品牌和视听素材保留权利。详见[非商业源码许可](../LICENSE)。
 
 1. 准备 Windows 11 x64 和 64 位 PowerShell 7.6 或更高版本。
-2. 获取完整仓库，并单独下载[官方 V0.9.0 便携包][portable]。将原始 ZIP 放入“下载”文件夹，无须解压。
+2. 获取完整仓库，并单独下载[官方 V0.9.1 便携包][portable]。将原始 ZIP 放入“下载”文件夹，无须解压。
 3. 从仓库根目录运行下方命令。输出目录须为新目录。再次编译时可传入 `-Output .\windows\build-2`。
 
 ```powershell
-$zip = Join-Path $HOME 'Downloads/MIU-AI-PET-V0.9.0-Portable-x64.zip'
+$zip = Join-Path $HOME 'Downloads/MIU-AI-PET-V0.9.1-Portable-x64.zip'
 pwsh -NoProfile -File .\windows\Build.ps1 -PortableZip $zip
 ```
 
@@ -33,10 +33,10 @@ pwsh -NoProfile -File .\windows\Build.ps1 -PortableZip $zip -RebuildRenderer -Ou
 <a id="en"></a>
 ## Build on Windows
 
-This is the Windows V0.9.0 application source. Use it only for noncommercial purposes. When sharing, preserve EVEING attribution, include the full license, provide the complete corresponding source for your version and keep the same terms. Character, brand and audiovisual rights are reserved. Read the [license](../LICENSE).
+This is the Windows V0.9.1 application source. Use it only for noncommercial purposes. When sharing, preserve EVEING attribution, include the full license, provide the complete corresponding source for your version and keep the same terms. Character, brand and audiovisual rights are reserved. Read the [license](../LICENSE).
 
 1. Use Windows 11 x64 with 64-bit PowerShell 7.6 or later.
-2. Get the full repository and download the [official V0.9.0 portable ZIP][portable] separately. Keep the original ZIP in Downloads.
+2. Get the full repository and download the [official V0.9.1 portable ZIP][portable] separately. Keep the original ZIP in Downloads.
 3. Run the first PowerShell block above from the repository root. The output directory must be new. Use `-Output .\windows\build-2` for another build.
 
 The executable is `windows/build/app/MIU-AI-PET.exe`. Building requires no API key and does not install the program or enable startup.
@@ -64,10 +64,21 @@ Get-Content -LiteralPath (Join-Path $report 'self.json')
 
 Expect `"ok": true`. The self-test uses a temporary directory. Keep test outputs and personal settings out of Git.
 
+### 拖动回归检查 / Drag regression check
+
+```powershell
+pwsh -NoProfile -File .\windows\tests\Test-Drag091.ps1 -App .\windows\build\app
+```
+
+内置的旧版 `Pet082Checks` 仍按向右拖动时倾角为负来判断。V0.9.1 的 `RealtimePet.Motion` 用正值表示耳尖向右倾。上面的独立测试直接检查已编译的 DLL，覆盖 60 Hz、144 Hz 下的左右拖动、耳尖反应、松手回弹与减少动效。预期四组 `ok` 均为 `True`。这是运动数值检查，不测量硬件帧率。
+
+The legacy `Pet082Checks` expects negative roll on a rightward drag. In V0.9.1, `RealtimePet.Motion` uses positive roll when the ears tip right. This separate check runs against the built DLL. It tests both directions, ear response, settling and reduced motion at simulated 60 and 144 Hz. Expect four `True` results for `ok`. It does not measure display performance.
+
 ## 目录 / Source map
 
 | 路径 / Path | 内容 / Contents |
 | --- | --- |
+| [src/Core](src/Core) | 记忆摘要、导入与检索 / Memory summaries, import and retrieval |
 | [src/UI](src/UI) · [src/Chat](src/Chat) | WPF 界面与聊天 / WPF interface and chat |
 | [src/Companion](src/Companion) · [src/Rendering](src/Rendering) | 桌面宠物、Direct3D 和着色器 / Desktop pet, Direct3D and shaders |
 | [src/Appearance](src/Appearance) · [src/Stickers](src/Stickers) | 外观工作室与表情导出 / Appearance Studio and sticker export |
@@ -75,10 +86,10 @@ Expect `"ok": true`. The self-test uses a temporary directory. Keep test outputs
 | [src/Tests](src/Tests) · [tests](tests) | 内置检查与测试 / Built-in checks and tests |
 | [installer](installer) · [scripts](scripts) | 安装器和工具 / Installer and tooling |
 
-**V0.9.0 portable ZIP · SHA-256**
+**V0.9.1 portable ZIP · SHA-256**
 
 ```text
-ae1cdea6a4fd21cd25e3445a2dabb476e153f98580897768afddf6fa794e9b9d
+1189803f1aa23dec2216086e6ed2605ae55aa52847f6e8865fc6eba36f6e27f7
 ```
 
-[portable]: https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.9.0/MIU-AI-PET-V0.9.0-Portable-x64.zip
+[portable]: https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.9.1/MIU-AI-PET-V0.9.1-Portable-x64.zip

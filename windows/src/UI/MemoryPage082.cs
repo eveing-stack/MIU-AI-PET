@@ -21,7 +21,7 @@ sealed partial class Desk
         if(toast082?.Parent is Panel parent)parent.Children.Remove(toast082);
         toast082=null;toastTime082=null;
     }
-    internal void Notice082(string message, Action undo=null, Grid host=null)
+    internal void Notice082(string message, Action undo=null, Grid host=null,Action view=null)
     {
         host??=MountedChat?conversationPane:glassScene;
         CloseNotice082();
@@ -31,6 +31,11 @@ sealed partial class Desk
         text.Margin=new Thickness(9,0,8,0);text.VerticalAlignment=VerticalAlignment.Center;
         AutomationProperties.SetLiveSetting(text,AutomationLiveSetting.Polite);
         content.Children.Add(text);
+        if(view!=null){
+            var see=Command(L("查看","View"),"",()=>{CloseNotice082();view();});
+            see.Padding=new Thickness(5,3,5,3);content.Children.Add(see);
+            text.MaxWidth=Math.Max(82,Math.Min(392,host.ActualWidth-180));
+        }
         if(undo!=null)content.Children.Add(Command(L("撤销","Undo"),"\uE7A7",()=>{
             CloseNotice082();try{undo();}catch(Exception ex){Notice082(ex.Message,null,host);}
         }));
@@ -56,7 +61,8 @@ sealed partial class Desk
         }catch(Exception ex){Notice082(ex.Message,null,host);}
     }
 
-    void MemoryPage082()
+    void MemoryPage082()=>MemoryRecords091(false);
+    void MemoryRecords091(bool adding)
     {
         var grid=ChatGrid(GridLength.Auto,Fill,GridLength.Auto);
         grid.MinHeight=223;
@@ -69,6 +75,8 @@ sealed partial class Desk
         var top=new DockPanel{Margin=new Thickness(0,0,0,14)};
         Grid.SetColumnSpan(top,2);grid.Children.Add(top);
         var title=Text("",17);title.VerticalAlignment=VerticalAlignment.Center;
+        var article=Command(L("返回记忆摘要","Back to summary"),"\uE72B",null,"auxBtn",true);
+        DockPanel.SetDock(article,Dock.Left);top.Children.Add(article);
         var filter=new ComboBox{ItemsSource=new[]{L("全部记忆","All memories"),L("已置顶","Pinned"),L("已锁定","Locked")},SelectedIndex=0,Width=Words.English?151:115,Height=38,Margin=new Thickness(0,0,8,0)};
         AutomationProperties.SetName(filter,L("筛选记忆","Filter memories"));
         var search=Input(L("搜索记忆","Search memories"),L("搜索记忆","Search memories"));
@@ -100,13 +108,15 @@ sealed partial class Desk
         var blank=Text("",16,"ink",true);blank.TextAlignment=TextAlignment.Center;empty.Children.Add(blank);
         var tip=Text("",13,"muted",true);tip.Margin=new Thickness(0,8,0,0);tip.TextAlignment=TextAlignment.Center;empty.Children.Add(tip);
         sheet.Children.Add(empty);
-        ChatRow(grid,Pane(sheet,7,"homeGlass",17),1);
+        var library=Pane(sheet,7,"homeGlass",17);ChatRow(grid,library,1);
 
         var details=ChatGrid(GridLength.Auto,GridLength.Auto,Fill,GridLength.Auto);
         var heading=new DockPanel();ChatRow(details,heading,0);
         var count=Text("",12,"muted");count.VerticalAlignment=VerticalAlignment.Center;
         DockPanel.SetDock(count,Dock.Right);heading.Children.Add(count);
-        var caption=Text("",17);heading.Children.Add(caption);
+        var back=Command(L("返回列表","Back to list"),"\uE72B",null,"auxBtn",true);
+        heading.Children.Add(back);
+        var caption=Text("",17);caption.VerticalAlignment=VerticalAlignment.Center;heading.Children.Add(caption);
         var meta=Text("",12,"muted",true);meta.Margin=new Thickness(0,5,0,14);ChatRow(details,meta,1);
         var editor=new TextBox{AcceptsReturn=true,TextWrapping=TextWrapping.Wrap,Padding=new Thickness(8),
             VerticalContentAlignment=VerticalAlignment.Top,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,
@@ -127,21 +137,31 @@ sealed partial class Desk
             Margin=new Thickness(3,0,12,0),VerticalAlignment=VerticalAlignment.Center};
         auto.SetResourceReference(ForegroundProperty,"secondary");
         auto.Click+=(_,_)=>{try{s.S["autoMemory"]=auto.IsChecked==true;s.Save();}catch(Exception ex){Error(ex);}};
+        var learn=LearningToggle091();bottom.Children.Add(learn);
         bottom.Children.Add(auto);
+        var history=Command(L("变更记录","Changes"),"\uE81C",null);
+        var options=Command(L("学习与隐私","Learning & privacy"),"\uE72E",null);
+        bottom.Children.Add(history);bottom.Children.Add(options);
         var backup=Command(L("备份与换机","Backup & transfer"),"\uE895",()=>Select("迁移"));
         bottom.Children.Add(backup);
         var clear=Command(L("清空未锁定记忆","Clear unlocked"),"\uE74D",null);
         bottom.Children.Add(clear);
 
         MemoryItem current=null;
-        bool refreshing=false;
+        bool refreshing=false,editing=false;
         string autoLabel=(string)auto.Content;
         auto.ToolTip=autoLabel;AutomationProperties.SetName(auto,autoLabel);
         void Fit(){
             double width=grid.ActualWidth;
             bool narrow=width<(Words.English?705:555),shortPage=grid.ActualHeight<350;
             bool compact=narrow||shortPage;
-            grid.ColumnDefinitions[0].Width=new GridLength(narrow?.78:1.18,GridUnitType.Star);
+            bool single=width<520;
+            grid.ColumnDefinitions[0].Width=single&&editing?new GridLength(0):new GridLength(narrow?.78:1.18,GridUnitType.Star);
+            grid.ColumnDefinitions[1].MinWidth=single?0:228;
+            grid.ColumnDefinitions[1].Width=single&&!editing?new GridLength(0):Fill;
+            library.Visibility=single&&editing?Visibility.Collapsed:Visibility.Visible;
+            detailPane.Visibility=single&&!editing?Visibility.Collapsed:Visibility.Visible;
+            back.Visibility=single?Visibility.Visible:Visibility.Collapsed;
             top.Margin=compact?new Thickness(1,2,1,7):new Thickness(1,13,8,14);
             Title();
             title.FontSize=narrow?13:17;
@@ -152,13 +172,17 @@ sealed partial class Desk
             IconOnly(add,width<(Words.English?545:455));
             bottom.Margin=new Thickness(0,shortPage?5:11,0,shortPage?1:6);
             auto.Content=narrow?L("自动保存「记住：」","Auto-save “Remember:”"):autoLabel;
-            IconOnly(backup,width<(Words.English?520:460));
-            IconOnly(clear,narrow);
+            IconOnly(backup,width<(Words.English?1160:940));
+            IconOnly(clear,width<(Words.English?1200:1010));
+            IconOnly(options,width<(Words.English?990:835));
+            IconOnly(history,width<(Words.English?886:685));
+            learn.Content=width<(Words.English?870:690)?L("日常学习","Learn from chat"):L("从日常聊天学习","Learn from daily chats");
+            auto.Visibility=width<(Words.English?625:548)||shortPage&&width<770?Visibility.Collapsed:Visibility.Visible;
             mascot.Height=shortPage?54:86;
             empty.Margin=new Thickness(compact?9:19);
             tip.Visibility=shortPage?Visibility.Collapsed:Visibility.Visible;
             detailPane.Padding=new Thickness(compact?9:17);
-            detailPane.Margin=new Thickness(compact?8:14,0,0,0);
+            detailPane.Margin=new Thickness(single?0:compact?8:14,0,0,0);
             caption.FontSize=compact?14:17;
             caption.ToolTip=meta.Text;
             meta.Visibility=shortPage?Visibility.Collapsed:Visibility.Visible;
@@ -168,7 +192,7 @@ sealed partial class Desk
             row.Margin=new Thickness(0,0,0,shortPage||current==null?0:6);
             FitSave();
         }
-        grid.SizeChanged+=(_,_)=>Fit();
+        grid.SizeChanged+=(_,_)=>{if(editor.IsKeyboardFocusWithin||editor.Text!=(current?.Body??""))editing=true;Fit();};
         void FitSave()=>IconOnly(save,grid.ActualHeight<350&&current!=null&&actions.ActualWidth<(Words.English?300:275));
         actions.SizeChanged+=(_,_)=>FitSave();
         void Guard(Action action){try{action();}catch(Exception ex){Notice082(ex.Message);}}
@@ -191,7 +215,11 @@ sealed partial class Desk
             editor.Focus();editor.Select(start,length);
             return false;
         }
+        back.Click+=(_,_)=>{if(CanLeave()){editing=false;Refresh(current?.Id);list.Focus();}};
         canLeaveMemory082=CanLeave;
+        article.Click+=(_,_)=>{if(CanLeave())MemorySummary091();};
+        history.Click+=(_,_)=>{if(CanLeave())MemoryChanges091();};
+        options.Click+=(_,_)=>{if(CanLeave())MemorySettings091();};
         void Inspect(MemoryItem item){
             current=item;
             caption.Text=item==null?L("新增记忆","New memory"):L("记忆详情","Memory details");
@@ -206,6 +234,13 @@ sealed partial class Desk
                 });
                 row.Children.Add(Command(item.Pinned?L("取消置顶","Unpin"):L("置顶","Pin"),item.Pinned?"\uE77A":"\uE718",()=>Flag(true,!item.Pinned)));
                 row.Children.Add(Command(item.Locked?L("解锁","Unlock"):L("锁定","Lock"),item.Locked?"\uE785":"\uE72E",()=>Flag(false,!item.Locked)));
+                var recent=e.Books.SmartChanges(item.Id,limit:1).FirstOrDefault();
+                if(recent!=null){
+                    if(item.Source=="learned"&&recent.Expires>0)meta.Text+=recent.Expires<DateTimeOffset.Now.ToUnixTimeSeconds()?L("  ·  已过期","  ·  Expired"):
+                        L("  ·  截止 ","  ·  Until ")+DateTimeOffset.FromUnixTimeSeconds(recent.Expires).ToLocalTime().ToString("g");
+                    if(recent.Kind=="update"&&!recent.Undone&&recent.Before!="")meta.Text+="\n"+L("上次  ","Previous  ")+Data.Short(recent.Before,48);
+                    row.Children.Add(Command(L("查看来源与修改","Source & changes"),"\uE81C",()=>{if(CanLeave())MemoryChanges091(item.Id);},"auxBtn",true));
+                }
                 row.Children.Add(Command(L("复制","Copy"),"\uE8C8",()=>ChatCopy.Text(editor.Text,t=>Notice082(Words.T(t))),"auxBtn",true));
             }
             Fit();Enable();Flash(details);
@@ -223,7 +258,7 @@ sealed partial class Desk
                 empty.Visibility=rows.Count==0?Visibility.Visible:Visibility.Collapsed;
                 blank.Text=total==0?L("还没有保存的记忆","No memories yet"):L("没有匹配的记忆","No matches");
                 tip.Text=total==0?L("右键点击聊天消息，选择「让 MIU 记住这句话」。","Right-click a message and choose “Remember this”."):L("试试其他关键词或切换到全部记忆。","Try other keywords or show all memories.");
-                clear.IsEnabled=total>0;
+                clear.IsEnabled=total>0||e.Books.Read("select 1 from memory_changes limit 1",e.Books.Mem).Count>0;
                 Inspect(list.SelectedItem as MemoryItem);
             }finally{refreshing=false;}
         }
@@ -238,17 +273,19 @@ sealed partial class Desk
         editor.TextChanged+=(_,_)=>Enable();
         editor.PreviewKeyDown+=(_,args)=>{if(args.Key==Key.S&&Keyboard.Modifiers==ModifierKeys.Control){args.Handled=true;Commit();}};
         remove.Click+=(_,_)=>Guard(()=>{
-            if(current!=null&&!current.Locked&&e.Ask(L("忘记这条记忆？","Forget this memory?"),Data.Short(current.Body,160))){
-                e.Books.ForgetMemory(current.Id,current.Body);Refresh();
+            if(current!=null&&!current.Locked&&e.Ask(L("忘记这条记忆？","Forget this memory?"),L("此条的变更记录也会永久删除。原聊天和旧备份保留。","Change history will also be erased. Chats and prior backups remain."))){
+                e.Books.ForgetMemory(current.Id,current.Body);editing=false;Refresh();
             }
         });
         clear.Click+=(_,_)=>Guard(()=>{
-            if(CanLeave()&&e.Ask(L("清空未锁定记忆？","Clear unlocked memories?"),L("锁定的记忆会保留。此操作无法撤销。","Locked memories will remain. This cannot be undone."))){
+            if(CanLeave()&&e.Ask(L("清空未锁定记忆？","Clear unlocked memories?"),L("永久删除未锁定记忆及其变更记录。锁定记忆、原聊天和旧备份保留。","Unlocked memories and their history will be erased. Locked memories, chats and older backups remain."))){
                 e.Books.ForgetUnlocked();Refresh();
             }
         });
         import.Click+=(_,_)=>{if(CanLeave())ImportAiPage082(()=>{refreshing=true;search.Clear();filter.SelectedIndex=0;Refresh();});};
-        add.Click+=(_,_)=>{if(!CanLeave())return;Refresh(create:true);editor.Focus();};
+        add.Click+=(_,_)=>{if(!CanLeave())return;editing=true;Refresh(create:true);editor.Focus();};
+        list.PreviewMouseLeftButtonUp+=(_,_)=>{if(grid.ActualWidth<520&&list.SelectedItem!=null){editing=true;Fit();}};
+        list.PreviewKeyDown+=(_,k)=>{if(k.Key==Key.Enter&&grid.ActualWidth<520&&list.SelectedItem!=null){editing=true;Fit();editor.Focus();k.Handled=true;}};
         list.SelectionChanged+=(_,_)=>{
             if(refreshing)return;
             if(CanLeave())Inspect(list.SelectedItem as MemoryItem);
@@ -262,6 +299,6 @@ sealed partial class Desk
         search.TextChanged+=(_,_)=>{timer.Stop();if(!refreshing)timer.Start();};
         filter.SelectionChanged+=(_,_)=>FilterChanged();
         grid.Unloaded+=(_,_)=>timer.Stop();
-        Refresh();
+        editing=adding;Refresh(create:adding);if(adding)editor.Focus();
     }
 }

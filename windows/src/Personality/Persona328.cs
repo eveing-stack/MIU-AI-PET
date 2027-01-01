@@ -49,6 +49,10 @@ static partial class Persona328
     internal static string MemoryName(Books books)
     {
         if(books==null)return "";
+        // A manual profile replaces its original sources for both recall and the persona.
+        var heading=Db.Q("## "+MemoryDigest091.Profile+"\n%");
+        var profile=books.Read($"select body from mem where source='manual' and body like {heading} order by at desc,id desc limit 1",books.Mem);
+        if(profile.Count>0)return NickFrom(profile[0][0].Split('\n',2)[1].Trim())??"";
         // Deliberately consider only explicit standalone naming requests in saved memory, never chat history.
         var rows=books.Read("select body from mem where body like '%叫我%' or body like '%称呼我%' or lower(body) like '%call me %' order by id desc limit 32",books.Mem);
         foreach(var row in rows){var n=NickFrom(row[0]);if(n!=null)return n;}return "";
@@ -61,7 +65,7 @@ static partial class Persona328
     public static string Preferred(Store s, Books books) => Preferred(s.P,()=>MemoryName(books));
     public static bool TryNickname(string user, Store s, Books books, out string acknowledgement)
     {
-        acknowledgement="";if(Regex.IsMatch(user.Trim(),@"^(?:请)?(?:不要|别)(?:再)?叫我(?:这个称呼|这个名字|这个昵称|.{1,32})[。！!.]?$")){s.P["user"]="";s.P["moodNoNickname"]=true;s.Save();acknowledgement="好，我不再用这个称呼。";return true;}var n=NickFrom(user);if(n==null)return false;
+        acknowledgement="";if(SmartFact.Unsafe(user))return false;if(Regex.IsMatch(user.Trim(),@"^(?:请)?(?:不要|别)(?:再)?叫我(?:这个称呼|这个名字|这个昵称|.{1,32})[。！!.]?$")){s.P["user"]="";s.P["moodNoNickname"]=true;s.Save();acknowledgement="好，我不再用这个称呼。";return true;}var n=NickFrom(user);if(n==null)return false;
         using var lease=s.HoldStorage();var old=s.P["user"]?.DeepClone();s.P["user"]=n;s.P["moodNoNickname"]=false;
         try{s.Save();books.SaveMemory("以后叫我"+n,source:"nickname");}catch{s.P["user"]=old;throw;}
         acknowledgement=$"好，以后就叫你{n}。";return true;
@@ -98,7 +102,7 @@ static partial class Persona328
     {
         var p=s.P;bool work=Selected(p).Work||IsProfessional(user,role);
         string traits=string.Join('；',Dials.Select((d,i)=>(d,i)).Where(x=>x.i!=7&&x.i!=8).Select(x=>$"{x.d.Label}：{(Value(p,x.i)<35?x.d.Low:Value(p,x.i)>65?x.d.High:"适中")}"));
-        return $"陪伴补充：称呼数据={JsonSerializer.Serialize(Preferred(s,books),U.Opt)}。{traits}。默认如实回答；不确定就说明，未执行的事不说已完成。只模拟情绪，不索取关注、不制造内疚、不要求排他。"+
+        return $"陪伴补充：称呼数据={JsonSerializer.Serialize(books?.RecallPaused==true?"":Preferred(s,books),U.Opt)}。{traits}。默认如实回答；不确定就说明，未执行的事不说已完成。只模拟情绪，不索取关注、不制造内疚、不要求排他。"+
             (work?"专业交流：先结论与依据；保持原格式，不添加 emoji、贴纸或情绪标记。":"日常聊天通常1–3句，语气随上下文，不用客服套话。可用简短自然正文，或仅在适合时用 JSON 信封 type=miu.message.v1，text、emotion、stickerIntent、voiceText 均为短字符串；不得指定文件路径。装饰由客户端按频率处理。当前模拟语气："+CurrentEmotion(s)) ;
     }
 }

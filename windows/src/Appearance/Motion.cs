@@ -8,6 +8,8 @@ internal struct Pose
 {
     public double Time,Yaw,Pitch,Roll,Stretch,X,Y,EarL,EarR,Blink,Expression,GazeX,GazeY;
     public double Smile,Sleep,Think,Heart,Breath;
+    public double Check,PhysicsTime,Period,TravelX,TravelY,Padding;
+    public Vector TipL,TipR;
     public double Wide,Wink,Scowl,Blush,Voice,Joy,Stars,Scanning,Listening,Sad,Surprise,Greeting;
     internal static Pose From(float[] p){
         double split=p[26]*.76;
@@ -23,8 +25,57 @@ internal struct Pose
     }
 }
 
+// Displacement is measured in head radii. The ears share the air flow, but have
+// slightly different natural frequencies. Keep this state on the moving pet, not the renderer.
+internal struct EarInertia
+{
+    Vector travel,wind,left,right,vl,vr;
+    double yaw,pitch;
+    int style;
+    bool ready;
+
+    internal void Advance(ref Pose pose,double dt,Look look,double physics)
+    {
+        var position=new Vector(pose.TravelX,pose.TravelY);
+        double spring=look.EarSpring*.01;
+        if(!ready||style!=look.EarStyle||dt<=0||dt>.25||physics<=0||spring<=0){
+            this=new EarInertia{ready=physics>0&&spring>0,travel=position,yaw=pose.Yaw,pitch=pose.Pitch,style=look.EarStyle};
+            return;
+        }
+        double length=look.EarLength*.01;
+        var flow=(position-travel)*(.105/dt);
+        if(flow.LengthSquared>1.69)flow*=1.3/flow.Length;
+        double spin=Clamp((pose.Yaw-yaw)/dt,-8,8),nod=Clamp((pose.Pitch-pitch)/dt,-6,6);
+        travel=position;yaw=pose.Yaw;pitch=pose.Pitch;
+        double gain=style switch{1=>.104,2=>.157,3=>.346,4=>.262,5=>.086,_=>.213};
+        double frequency=(style==3?14.8:style==5?30:21)*(1.27-.4*spring)/Sqrt(length);
+        double damping=style==5?.68:.65-.33*spring;
+        double range=gain*Sqrt(length)*Min(1.2,spring*1.28)*Min(1.15,physics);
+        int steps=(int)Ceiling(dt*240);
+        double h=dt/steps,sn=Sin(yaw),cs=Cos(yaw);
+        for(int i=0;i<steps;i++){
+            Vector impulse=(flow-wind)*(1-Exp(-h*36));
+            wind+=impulse;
+            Vector force=wind+impulse*(.056/h);
+            double x=-cs*force.X+.026*spin;
+            double y=.61*force.Y;
+            double depth=-sn*force.X*.65+.36*force.Y+.061*nod;
+            void Move(ref Vector bend,ref Vector velocity,double side,double w){
+                var target=new Vector(side*x+y,depth+.034*spin*side);
+                velocity+=((target-bend)*(w*w)-velocity*(2*damping*w))*h;
+                bend+=velocity*h;
+            }
+            Move(ref left,ref vl,-1,frequency);
+            Move(ref right,ref vr,1,frequency*.928);
+        }
+        pose.TipL=new Vector(Tanh(left.X)*range,Tanh(left.Y)*range*.69);
+        pose.TipR=new Vector(Tanh(right.X)*range,Tanh(right.Y)*range*.69);
+    }
+}
+
 internal sealed class Motion
 {
+    EarInertia ears;
     struct Spring
     {
         public double X,V;
@@ -38,6 +89,12 @@ internal sealed class Motion
     public double Yaw,Pitch;
     public Point Cursor;
     public Vector Drag;
+    Vector travel;
+    public void Pull(Vector offset)
+    {
+        travel+=offset-Drag;
+        Drag=offset;
+    }
     public double Time;
 
     readonly Random rng;
@@ -73,11 +130,12 @@ internal sealed class Motion
         Drag=default;
     }
 
-    public Pose Tick(double dt,int expression,bool reduced)
+    public Pose Tick(double dt,int expression,bool reduced,Look? look=null,double physics=1)
     {
         double dx=Clamp(Drag.X,-.56,.56),dy=Clamp(Drag.Y,-.37,.37);
         if(reduced)
         {
+            ears=default;
             x=new(){X=dx};y=new(){X=dy};
             tilt=squash=earL=earR=gazeX=gazeY=headX=headY=blink=default;
             impulse=bank=turn=turnTarget=turnSpeed=reactionUntil=lidsUntil=flick=0;
@@ -137,8 +195,8 @@ internal sealed class Motion
         }
         double phase=Time*2.06+.19*Sin(Time*.73);
         double breath=Sin(phase+.145*Sin(phase));
-        return new Pose {
-            Time=Time, X=x.X, Y=y.X+.034*Sin(Time*1.88)+.005*breath,
+        var pose=new Pose {
+            Time=Time, TravelX=travel.X, TravelY=travel.Y, X=x.X, Y=y.X+.034*Sin(Time*1.88)+.005*breath,
             Roll=tilt.X+.014*Sin(1.18*Time), Stretch=squash.X+.012*breath,
             EarL=earL.X+.016*breath, EarR=earR.X+.014*Sin(phase-.16)+.0022,
             GazeX=gazeX.X,GazeY=gazeY.X,Blink=blink.X,Expression=expression,
@@ -146,5 +204,7 @@ internal sealed class Motion
             Pitch=Pitch+.103*headY.X+.021*Sin(Time*1.35)-.067*sleep.X,
             Breath=breath,Smile=smile.X,Sleep=sleep.X,Think=think.X,Heart=heart.X
         };
+        if(look!=null)ears.Advance(ref pose,dt,look,physics);
+        return pose;
     }
 }

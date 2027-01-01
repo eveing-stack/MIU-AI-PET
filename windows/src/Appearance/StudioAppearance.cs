@@ -25,7 +25,7 @@ public partial class Studio
     private void Simple()
     {
         if(!narrow&&!low)Label(L("材质与颜色","Material & color"),major:true,space:4);
-        var parts=Segment(Parts,part,SelectPart);
+        var parts=Segment(Parts,part,i=>{part=i;RefreshPanel(true);});
         foreach(Button b in ((UniformGrid)parts.Child).Children){b.Padding=Zero;b.FontSize=english?12:13.5;b.Height=30;}
         Add(parts,7);
         if(part<3)Picker(false);
@@ -110,7 +110,8 @@ public partial class Studio
             if(lights)look.UseLighting(id);else look.UsePart(part,id);
             var selected=id==(lights?Draft.LightingIndex():MaterialId);
             var content=new StackPanel();
-            content.Children.Add(new Image{Source=Preview.Thumbnail(look,book),Height=77,Stretch=Stretch.Uniform});
+            var image=new Image{Height=77,Stretch=Stretch.Uniform};
+            Thumbnail(image,look,false);content.Children.Add(image);
             var caption=Text(labels[id],english?12.5:14,selected,B(selected?"brand":"ink"));
             caption.HorizontalAlignment=HorizontalAlignment.Center;
             content.Children.Add(caption);

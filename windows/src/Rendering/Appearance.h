@@ -2,8 +2,10 @@
 #pragma once
 #include <d3d11.h>
 #include <wrl/client.h>
+#include "Wardrobe.h"
 
 struct Appearance {
+    Miu::Wardrobe outfit;
     Microsoft::WRL::ComPtr<ID3D11Buffer> params;
     static constexpr UINT iblBytes=(512*256+256*128+128*64+64*32+32*16+16*8+64*32)*8;
     bool setMap(ID3D11Device* device,ID3D11DeviceContext* ctx,const BYTE* pos,UINT length){
@@ -26,7 +28,7 @@ struct Appearance {
         return true;
     }
     bool init(ID3D11Device* device,ID3D11DeviceContext* ctx){
-        D3D11_BUFFER_DESC b={33*16,D3D11_USAGE_DEFAULT,D3D11_BIND_CONSTANT_BUFFER};
+        D3D11_BUFFER_DESC b={46*16,D3D11_USAGE_DEFAULT,D3D11_BIND_CONSTANT_BUFFER};
         if(FAILED(device->CreateBuffer(&b,nullptr,&params)))return false;
         ctx->PSSetConstantBuffers(1,1,params.GetAddressOf());
         ctx->CSSetConstantBuffers(1,1,params.GetAddressOf());
@@ -39,3 +41,4 @@ struct Appearance {
         return true;
     }
 };
+

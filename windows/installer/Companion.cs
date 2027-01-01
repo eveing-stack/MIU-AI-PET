@@ -22,7 +22,7 @@ sealed class Companion : IDisposable
     readonly Image image;
     readonly TranslateTransform violet = new TranslateTransform(), sky = new TranslateTransform();
     readonly RotateTransform orbit;
-    readonly float[] pose = new float[132];
+    readonly float[] pose = new float[184];
     readonly BitmapImage still = new BitmapImage();
     WriteableBitmap frame;
     IntPtr device;

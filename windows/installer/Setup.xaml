@@ -218,7 +218,7 @@
                 <Border CornerRadius="4" Background="{DynamicResource Line}"/>
                 <Border x:Name="Fill" HorizontalAlignment="Left" Width="0" CornerRadius="4" Background="{DynamicResource Main}"/>
               </Grid>
-              <TextBlock x:Name="Step" Foreground="{DynamicResource Sub}"/>
+              <TextBlock x:Name="Step" TextWrapping="Wrap" Foreground="{DynamicResource Sub}"/>
             </StackPanel>
             <TextBlock x:Name="Wait" VerticalAlignment="Bottom" TextWrapping="Wrap" Style="{StaticResource Note}" Margin="0,0,0,8"/>
           </Grid>

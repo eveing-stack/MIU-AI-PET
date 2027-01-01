@@ -17,17 +17,17 @@ if ($Output.StartsWith("$source\", [StringComparison]::OrdinalIgnoreCase) -or (T
 }
 
 # Read the runtime and reserved artwork from the exact public release.
-$expected = 'ae1cdea6a4fd21cd25e3445a2dabb476e153f98580897768afddf6fa794e9b9d'
+$expected = '1189803f1aa23dec2216086e6ed2605ae55aa52847f6e8865fc6eba36f6e27f7'
 $inputFile = [IO.File]::OpenRead((Get-Item -LiteralPath $PortableZip).FullName)
 $app = Join-Path $Output 'app'
 $work = Join-Path $Output 'work'
 try {
     if ((Get-FileHash -InputStream $inputFile -Algorithm SHA256).Hash -ine $expected) {
-        throw 'Wrong archive. Supply the original MIU AI PET V0.9.0 portable ZIP for Windows x64.'
+        throw 'Wrong archive. Supply the original MIU AI PET V0.9.1 portable ZIP for Windows x64.'
     }
     $inputFile.Position = 0
     $archive = [IO.Compression.ZipArchive]::new($inputFile, [IO.Compression.ZipArchiveMode]::Read)
-    $prefix = 'MIU-AI-PET-V0.9.0-Portable/'
+    $prefix = 'MIU-AI-PET-V0.9.1-Portable/'
     $null = New-Item -ItemType Directory -Path $Output
     $null = [IO.Directory]::CreateDirectory($work)
     foreach ($entry in $archive.Entries) {

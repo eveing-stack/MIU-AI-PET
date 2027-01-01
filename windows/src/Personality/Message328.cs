@@ -17,7 +17,7 @@ static partial class Persona328
     }
     static readonly ConditionalWeakTable<Store,Rhythm> Turns=new();
     static readonly HashSet<string> Moods=new(StringComparer.Ordinal){"Idle","Relaxed","Happy","Excited","Curious","Surprised","Confused","Sad","Angry","Wink","Greeting","Thinking","Waiting","Success","Failed","Sleep"};
-    static readonly HashSet<string> Intents=new(StringComparer.Ordinal){"happy","greeting","wink","success","sleep","thinking","excited","surprised","working","coding","failed","waiting","wake-up","angry","idle","deep-idle"};
+    static readonly HashSet<string> Intents=StickerEngine.Builtins.Select(x=>x.Id[4..]).ToHashSet(StringComparer.Ordinal);
     static readonly Regex Legacy=new(@"(?:[ \t]+|\r?\n)?\[emotion:(?<m>[A-Za-z]{1,16})\][ \t\r\n]*\z",RegexOptions.CultureInvariant);
     static readonly Regex CodeStart=new(@"(?im)^(?:[ \t]*(?:using\s+\w+[.;]|(?:public|private|class|const|def|function|import|return|var|let|select|echo|print|namespace)\s|(?:[\w.]+\([^\n]*\)[;:]?|[#>$]\s+\S)))|[;{}]\s*\z",RegexOptions.CultureInvariant|RegexOptions.NonBacktracking);
     static bool Literal(string text){var t=text.AsSpan().TrimStart();return t.IsEmpty||t[0] is '{' or '[' or '<' or '"'||text.Contains('`')||text.Contains("~~~")||text.Contains("[[sticker:",StringComparison.OrdinalIgnoreCase)||text.Contains("\n    ")||CodeStart.IsMatch(text);}

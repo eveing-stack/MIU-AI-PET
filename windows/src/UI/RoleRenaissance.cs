@@ -17,7 +17,7 @@ sealed partial class Desk
         switch (sub)
         {
             case "人设": SlicePersona(); break;
-            case "记忆": MemoryPage082(); break;
+            case "记忆": MemorySummary091(); break;
             case "动画": Animation326(); break;
             case "外观工作室": StudioPage(); break;
             case "声音":

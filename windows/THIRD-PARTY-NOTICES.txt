@@ -1,4 +1,4 @@
-MIU AI PET V0.9.0 · Windows x64
+MIU AI PET V0.9.1 · Windows x64
 Copyright © 2026 EVEING
 
 The MIU code is available under the noncommercial terms in LICENSE.

@@ -109,7 +109,7 @@ static int draw(Renderer* r,UINT w,UINT h,float* pose,const float* actor,BYTE* p
         }else if(hr!=DXGI_ERROR_WAS_STILL_DRAWING)return -1;
     }
     if(r->pending<2){
-        r->ctx->UpdateSubresource(r->params.Get(),0,nullptr,actor,0,0);
+        if(!r->outfit.render(r->device.Get(),r->ctx.Get(),r->params.Get(),actor,r->outfit.main,Miu::Camera::Cabin,pose))return -1;
         r->ctx->UpdateSubresource(r->camera.Get(),0,nullptr,pose,0,0);
         r->ctx->Dispatch((w+7)/8,(h+7)/8,1);
         r->ctx->CopyResource(r->stage[(r->index+r->pending)%2].Get(),r->output.Get());
@@ -120,3 +120,4 @@ static int draw(Renderer* r,UINT w,UINT h,float* pose,const float* actor,BYTE* p
 extern "C" __declspec(dllexport) int RenderStage36(Renderer* r,UINT w,UINT h,float* pose,const float* actor,BYTE* pixels,UINT stride){
     return r?draw(r,w,h,pose,actor,pixels,stride):-1;
 }
+

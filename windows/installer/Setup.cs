@@ -20,8 +20,8 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("MIU AI PET Setup")]
 [assembly: AssemblyCompany("EVEING")]
-[assembly: AssemblyVersion("0.9.0.0")]
-[assembly: AssemblyFileVersion("0.9.0.0")]
+[assembly: AssemblyVersion("0.9.1.0")]
+[assembly: AssemblyFileVersion("0.9.1.0")]
 [assembly: AssemblyCopyright("Copyright©EVEING 2026")]
 
 sealed class Setup
@@ -194,8 +194,8 @@ sealed class Setup
         Hint("Git",L("访问 GitHub 项目主页","Open the project on GitHub")+" · github.com/"+GitHubRepository);
         Text("Title",remove?L("卸载 MIU","Uninstall MIU"):reinstall?L("重新安装 MIU","Reinstall MIU"):upgrade?L("更新 MIU","Update MIU"):L("欢迎使用 MIU","Welcome to MIU"));
         Text("Subtitle",remove?L("确定要从这台电脑移除 MIU AI PET 吗？","Remove MIU AI PET from this computer?"):
-            upgrade?L("安装前会备份设置和对话。更改安装位置时，个人资料仍在原处。","We’ll back up settings and chats first. Your data stays in place if you move the app."):
-            L("输入路径或选择文件夹。资料主目录保持不变。","Type a path or choose a folder for the app. Your data folder stays separate."));
+            upgrade?L("更新前会备份设置和对话。穿搭图约占 0.8 GB。","We’ll back up settings and chats first. Local outfit images use about 0.8 GB."):
+            L("首次安装会在本机生成整套穿搭图，约占 0.8 GB。","On first install, MIU creates the full set of outfit images on this PC (about 0.8 GB)."));
         Text("Location",L("安装位置","Install location"));Hint("Folder",L("程序安装位置","App installation folder"));Hint("Browse",L("更改安装位置","Change installation folder"));
         Btn("Browse").Content=L("更改…","Change…");
         Switch("AutoRun").Content=L("登录 Windows 时启动","Launch at Windows sign-in");
@@ -204,7 +204,6 @@ sealed class Setup
         Text("Action",remove?L("确认卸载","Uninstall"):reinstall?L("重新安装","Reinstall"):upgrade?L("安装更新","Install update"):L("开始安装","Install MIU"));
         Text("RemoveDetails",L("将移除应用、快捷方式和登录启动项。你的聊天记录、偏好设置和备份会保留在本机。","The app, shortcuts and login entry will be removed. Chats, preferences and backups will remain on your device."));
         Text("WorkingTitle",remove?L("正在卸载 MIU","Removing MIU"):upgrade?L("正在更新 MIU","Updating MIU"):L("正在安装 MIU","Installing MIU"));
-        Text("Wait",L("请稍候，完成后会自动进入下一步。","This page will update when everything is ready."));
         Switch("Launch").Content=L("完成后启动 MIU AI PET","Launch MIU AI PET when finished");
 #if MIU_LAB
         Text("Version","V"+Installation.Version+L("   ·   安装器隔离测试","   ·   Setup sandbox"));
@@ -232,7 +231,7 @@ sealed class Setup
             var drive=Path.GetPathRoot(location);
             if(string.IsNullOrEmpty(drive)||location.Length<=drive.Length||File.Exists(location))throw new ArgumentException();
             folder.ToolTip=location;
-            help=L("需要 ","Requires ")+Math.Ceiling(total/1048576.0+8).ToString("N0")+" MiB";
+            help=L("程序 ","App ")+Math.Ceiling(total/1048576.0+8).ToString("N0")+" MiB";
             if(drive.Length==3){
                 long bytes=new DriveInfo(drive).AvailableFreeSpace;
                 help+="    ·    "+L("可用 ","")+ (bytes/1073741824.0).ToString("N1")+" GiB"+L(""," free");
@@ -280,7 +279,16 @@ sealed class Setup
             if(phase>=100){Finish();return;}
             Status();
         }
-        double next=phase==0?0:phase==1?.94:phase==2?.055:phase==5?.91:phase==3?.96:.985;
+        double next=phase==0?0:phase==1?.26:phase==2?.03:phase==5?.23:phase==3?.29:phase==6?.30:.995;
+        if(phase==6){
+            string ini=Path.Combine(root,"progress.ini");
+            int count=GetPrivateProfileInt("Work","Total",0,ini);
+            if(count>0){
+                int done=Math.Min(count,GetPrivateProfileInt("Work","Done",0,ini));
+                Text("Step",L("正在生成穿搭图  ","Creating outfit images  ")+done.ToString("N0")+" / "+count.ToString("N0"));
+                next+=.69*done/count;
+            }
+        }
         if(phase==2&&!remove){
             // Read only the current file; advance the cursor in the same order as NSIS.
             long bytes=written;
@@ -294,7 +302,7 @@ sealed class Setup
                     written=bytes;current++;
                 }catch(IOException){break;}catch(UnauthorizedAccessException){break;}
             }
-            if(total>0)next+=.85*bytes/total;
+            if(total>0)next+=.19*bytes/total;
         }
         if(remove)next=phase==1?.28:phase==2?.71:next;
         progress=Math.Max(progress,next);
@@ -306,7 +314,9 @@ sealed class Setup
     }
     void Status()
     {
-        Text("Step",phase==0?L("正在准备…","Preparing…"):
+        Text("Wait",phase==6?L("只需生成一次。若中途退出，MIU 会在下次启动时继续。","This runs once. If interrupted, MIU will resume the next time it starts."):
+            L("请稍候，完成后会自动进入下一步。","This page will update when everything is ready."));
+        Text("Step",phase==6?L("正在检查本机穿搭图…","Checking local outfit images…"):phase==0?L("正在准备…","Preparing…"):
             phase==1?remove?L("正在退出应用…","Closing the app…"):L("正在备份设置和对话…","Backing up settings and chats…"):
             phase==2?remove?L("正在移除应用文件…","Removing app files…"):L("正在写入应用和角色资源…","Copying the app and character assets…"):
             phase==5?L("正在校验文件并测试启动…","Verifying files and testing launch…"):
@@ -323,10 +333,15 @@ sealed class Setup
 #endif
         Btn("Finish").Content=completed?L("完成","Finish"):L("关闭","Close");
         if(completed){
-            Text("DoneTitle",remove?L("已卸载 MIU","MIU was removed"):L("一切就绪","You're all set"));
+            string ini=Path.Combine(root,"progress.ini");
+            int status=GetPrivateProfileInt("Work","Stills",1,ini);
+            Text("DoneTitle",remove?L("已卸载 MIU","MIU was removed"):status==0?L("一切就绪","You're all set"):L("MIU 已安装","MIU is installed"));
             Text("Summary",remove?L("聊天记录、偏好设置和备份仍保留在本机。","Chats, preferences and backups are still on this device."):
+                status==3?L("穿搭图尚未生成完。请释放系统盘空间，启动 MIU 后会自动继续。","Free up space on the system drive. MIU will resume creating outfit images on launch."):
+                status==4?L("显卡暂不可用。请检查显卡驱动，启动 MIU 后会自动继续生成穿搭图。","Check your graphics driver. MIU will retry the outfit images on launch."):
+                status!=0?L("穿搭图尚未生成完。启动 MIU 后会自动继续。","MIU will resume preparing outfit images on launch."):
                 Switch("Native").IsChecked==true?L("在 Codex 的宠物选择器中选择 MIU AI PET 即可使用。","Select MIU AI PET in the Codex pet picker to use it."):
-                L("安装位置\n","Installed in\n")+Get<TextBlock>("PathLabel").Text);
+                GetPrivateProfileInt("Work","Total",0,ini).ToString("N0")+L(" 张穿搭图已存入本机。\n安装位置  "," outfit images saved locally.\nInstalled in  ")+Get<TextBlock>("PathLabel").Text);
             if(!remove)Get<TextBlock>("Summary").ToolTip=location;
         }else{
             var mark=Get<System.Windows.Shapes.Path>("Tick");

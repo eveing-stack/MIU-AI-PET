@@ -37,7 +37,12 @@ namespace Miu {
     var menu=Flyout(window,210);
     void Add(string name,string icon,string shortcut,System.Windows.Input.RoutedCommand command){
         var item=MenuAction(name,icon,shortcut);
-        item.CommandTarget=box;item.Command=command;
+        item.CommandTarget=box;
+        // A closed menu must not query the system clipboard during layout or keyboard focus changes.
+        if(command==ApplicationCommands.Paste){
+            menu.Opened+=(_,_)=>item.IsEnabled=command.CanExecute(null,box);
+            item.Click+=(_,_)=>command.Execute(null,box);
+        }else item.Command=command;
         menu.Items.Add(item);
     }
     if(box is TextBox text){

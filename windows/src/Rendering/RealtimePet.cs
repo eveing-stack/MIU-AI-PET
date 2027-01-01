@@ -23,10 +23,11 @@ internal sealed class RealtimePet : IDisposable {
     IntPtr device;
     Optics optics;
     Pose current;
+    EarInertia ears;
     WriteableBitmap buffer,spare;
     bool useBitmap;
     int sharedSize,misses;
-    double time,angle,velocity,lastX,lastY,release=10,earBend,earRate,lift,liftRate,swing,swingRate;
+    double time,clothTime,angle,velocity,lastX,lastY,release=10,earBend,earRate,lift,liftRate,swing,swingRate;
     bool held;
     static readonly double[] blinks={2.8,6.6,6.94,10.4,14.3,17.65};
     internal bool Ready=>optics?.Ready==true||device!=IntPtr.Zero;
@@ -80,8 +81,27 @@ internal sealed class RealtimePet : IDisposable {
     }
     internal void Motion(string state,double age,double dt,double speed,double amplitude,
                          double x,double y,bool drag,double screenX,bool animate,double screenY=0){
-        dt=Clamp(dt,.0001,.075);
         animate&=!Plan.Reduce;
+        if(animate)clothTime+=Max(0,dt);
+        double elapsed=dt;
+        // One head radius is about 100 logical pixels. The desktop solver follows wall time,
+        // including the frame of release, independently of the selected expression speed.
+        void Transport(ref Pose frame){
+            frame.PhysicsTime=clothTime;
+            frame.Period=0;
+            frame.TravelX=screenX*.01;
+            frame.TravelY=-screenY*.01;
+            ears.Advance(ref frame,elapsed,Look,animate?Plan.Physics:0);
+            if(optics!=null)optics.Uniform.Reduced=!animate;
+        }
+        if(state.StartsWith("miu-",StringComparison.Ordinal)&&StickerEngine.ValidId(state)){
+            string clip=state[4..];
+            current=StickerMotion.Model(pose,clip,224,animate&&!Plan.Reduce?age/StickerMotion.Duration(clip)%1:StickerMotion.Keyframe(clip));
+            Transport(ref current);
+            held=drag;lastX=screenX;lastY=screenY;
+            return;
+        }
+        dt=Clamp(dt,.0001,.075);
         if(!animate){earBend=earRate=angle=velocity=lift=liftRate=swing=swingRate=0;release=10;held=false;}
         if(animate)time+=dt*speed;
         double t=animate?time:0;
@@ -134,7 +154,8 @@ internal sealed class RealtimePet : IDisposable {
             Spring(ref earBend,ref earRate,-.85*vertical+.42*Abs(pull),424,17);
         }
         // Damped angular spring, substepped for slow displays.
-        double roll=physics*pull+.018*Sin(t*1.83)+x*.043;
+        // Positive roll tips the ears right. The lower rim lags on the same side as the cloth.
+        double roll=-.51*physics*pull+.018*Sin(t*1.83)+x*.043;
         if(state=="Confused"||state=="Curious")roll+=.155;
         if(state=="Wink")roll-=.13;
         if(state=="Angry")roll+=.024*Sin(t*22);
@@ -181,8 +202,8 @@ internal sealed class RealtimePet : IDisposable {
         var result=Pose.From(pose);
         if(animate)life.Blend(ref result,state,age,physics);
         else {result.Time=result.Roll=result.Stretch=result.Y=result.Breath=0;result.EarL=result.EarR=pose[16]*.67;}
+        Transport(ref result);
         current=result;
-        if(optics!=null)optics.Uniform.Reduced=!animate;
     }
     internal void BlendInto(float[] target,float amount){
         for(int i=2;i<28;i++)target[i]+=(pose[i]-target[i])*amount;

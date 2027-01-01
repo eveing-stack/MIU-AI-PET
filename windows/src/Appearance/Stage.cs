@@ -29,7 +29,7 @@ internal sealed class Stage : Grid, IDisposable
     readonly Motion motion=new();
     Optics? renderer;
     Look look;
-    bool dark,twice;
+    bool dark,twice,moved;
     double zoom=1,last;
     Point anchor,prev;
     int w,h;
@@ -51,20 +51,31 @@ internal sealed class Stage : Grid, IDisposable
             Render();
             }catch(Exception ex)when(Optics.DeviceError(ex)){source.Protect();close();}
         };
-        MouseDown+=(_,e)=>{Focus();anchor=prev=e.GetPosition(this);CaptureMouse();twice=e.ClickCount==2;};
-        MouseUp+=(_,e)=>{if((anchor-e.GetPosition(this)).Length<3){motion.Click();if(twice)motion.Spin();}ReleaseMouseCapture();};
+        MouseDown+=(_,e)=>{Focus();anchor=prev=e.GetPosition(this);moved=false;CaptureMouse();twice=e.ClickCount==2;};
+        MouseUp+=(_,e)=>{
+            if(!IsMouseCaptured)return;
+            Point pos=e.GetPosition(this);
+            if(!moved&&(anchor-pos).Length<3){motion.Click();if(twice)motion.Spin();}
+            else if(e.ChangedButton==MouseButton.Left)Pull(pos);
+            ReleaseMouseCapture();
+        };
         LostMouseCapture+=(_,_)=>motion.Drag=default;
         MouseWheel+=(_,e)=>zoom=Math.Clamp(zoom*Math.Pow(1.12,e.Delta/120.0),.4,5);
         MouseMove+=(_,e)=>{
             Point pos=e.GetPosition(this);
             double s=2.431/(Math.Min(ActualWidth,ActualHeight)*zoom);
             if(IsMouseCaptured){
+                moved|=(pos-anchor).Length>=3;
                 if(e.RightButton==MouseButtonState.Pressed){
                     motion.Yaw+=(pos.X-prev.X)*s;motion.Pitch=Math.Clamp(motion.Pitch-(pos.Y-prev.Y)*s,-1.4,1.4);
-                }else motion.Drag=new Vector(pos.X-anchor.X,anchor.Y-pos.Y)*s;
+                }else if(moved)Pull(pos);
             }else motion.Cursor=new Point((pos.X-ActualWidth/2)*s,(ActualHeight/2-pos.Y)*s);
             prev=pos;
         };
+    }
+    void Pull(Point pos){
+        double size=Math.Min(ActualWidth,ActualHeight)*zoom;
+        if(size>0)motion.Pull(new Vector(pos.X-anchor.X,anchor.Y-pos.Y)*(2.431/size));
     }
     public void Dispose(){
         renderer?.Dispose();renderer=null;
@@ -87,7 +98,7 @@ internal sealed class Stage : Grid, IDisposable
         try{return renderer.Frame(x,y,model,pose,bg?1:0,scale,samples:samples);}
         finally{renderer.OffsetY=0;}
     }
-    internal void SimDrag(Vector drag)=>motion.Drag=drag;
+    internal void SimDrag(Vector drag){if(drag==default)motion.Drag=default;else motion.Pull(drag);}
     internal Action? Sample;
     internal int DisplayCounters(uint[] v)=>renderer!.DisplayCounters(v);
     internal int WidthPx=>w;
@@ -109,7 +120,7 @@ internal sealed class Stage : Grid, IDisposable
             Dispatcher.InvokeAsync(async()=>{await System.Threading.Tasks.Task.Delay((int)(rest*1000));Render();});return;
         }
         renderer.Uniform.Dark=dark;
-        int ready=renderer.Draw(w,h,look,motion.Tick(now-last,source.Expression,source.Reduced),dark?1:0,zoom,samples:source.Samples);
+        int ready=renderer.Draw(w,h,look,motion.Tick(now-last,source.Expression,source.Reduced,look,source.Book?.Plan.Physics??1),dark?1:0,zoom,samples:source.Samples);
 #if VERIFY
         if(ready>0)Sample?.Invoke();
 #endif

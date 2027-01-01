@@ -343,7 +343,9 @@ static class Installation
     [DllImport("shell32.dll")]static extern void SHChangeNotify(int id,int flags,IntPtr a,IntPtr b);
 
     // Names changed or retired since the verified 0.8.2 installer. Only exact originals are disposable.
+    const string OldStills=@"app\assets\appearance\wardrobe-stills.zip";
     static readonly Dictionary<string,string> PreviousFiles=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase){
+        {OldStills,"1B80E9A63421FD6233CE20CD96E8D7540086E7EBFB605E7DFDF5E52F35BDE3A5"},
         {@"app\MIU-AI-PET.deps.json","A08F01302EE04F94863DFA0F8658F1E7567BCC80A5933D40B4B57CA1D4D6F48D"},
         {@"app\MIU-AI-PET.dll","30F4988CE064043A4CD780AF6E051D3FE232BB2EBF4E392ECD8C8FD66C6B2C7C"},
         {@"app\MIU-AI-PET.exe","1E322433C3F8DECB2DCB161D5F7AF7E50C80F73A9F6D8C02D0EFB196773DDFD3"},
@@ -353,6 +355,30 @@ static class Installation
         {@"app\assets\character\atlas.png","08886A1E7EFE02F05B522B588EADD9936F7B1A1D89004362DCA117AC40A98313"},
         {@"app\assets\character\hd-frames.zip","3E97020C3CB09AB37D1075E8D09BB4CA8AE0DD30D684521D23DFB8178706DAAC"},
         {@"app\scripts\MIU-AI-PET-Native.zip","A2862E6807E2B921032F4C0DF44C13F98C8C1B1000348366032183E829738E96"}
+    };
+    static readonly Dictionary<string,string> Release090=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase){
+        {@"app\MIU-AI-PET.deps.json","D578C445AD61B786E82689D575437B29BB0DA9998999904D7F6A57AAB16C3887"},
+        {@"app\MIU-AI-PET.dll","1BCE9D22447039BBEE65F135FF817F044A88BE3726E7EA82FD7E43AD292824C9"},
+        {@"app\MIU-AI-PET.exe","C24EF8C327B078C8F47BE30CCFD23946B311D5229E67DF16AF4210247D112DEB"},
+        {@"app\MIU.Renderer.dll","151D249374134EDBA44E3F24154D712D6AC1005DBD85BD3115F35402A35B7058"},
+        {@"app\assets\appearance\rest\angry.png","231DC18F28E474035DB86F565363B72172DA3FBE37F30A2688C1E8D98F86B034"},
+        {@"app\assets\appearance\rest\coding.png","3055B0FFCF0DBFB1409991CE76E239283F6B3248882A64CF837B57AEFB34DA76"},
+        {@"app\assets\appearance\rest\deep-idle.png","A39F34426C26CA3889EDDB65680A36393068695CA4BA4D2E2B69AABEFBE4545F"},
+        {@"app\assets\appearance\rest\excited.png","2804CE573CED75E1235D0CD7BDA6340C2F93D3255E0F2950F806AC4401D00FD2"},
+        {@"app\assets\appearance\rest\failed.png","A026ECF8E52DA3A76F3792D8504A9B354C6C6757F93D4DEFCACED7181B455016"},
+        {@"app\assets\appearance\rest\greeting.png","51AFBEE06A79983FD3BD7139677E04477A810151055C5705C9CD36BA13D99D22"},
+        {@"app\assets\appearance\rest\happy.png","6EACC5C5B93E8A577DC318ADCE8516D11B3E835178021552C64F0DAE7B5E0500"},
+        {@"app\assets\appearance\rest\idle.png","304E697FCC6E66EA5B6EF39CA980398471C143E433AFC72C82424D49EB06B730"},
+        {@"app\assets\appearance\rest\sleep.png","4ED4D3D875A709AAFF9E27C5F0CBD7D1A5985F588BD0825EF4A9674615CF4278"},
+        {@"app\assets\appearance\rest\success.png","F0484710D2A893B2CAF8B7A638BA0A05B4A26C91146A8B30A9B3F3A9811C5876"},
+        {@"app\assets\appearance\rest\surprised.png","8624A2BB4C2CA67685C906B4AEEF9BD97C8B7E5BA46805ECF73DBE5B8EAD3F8D"},
+        {@"app\assets\appearance\rest\thinking.png","239EF8A50EB7F93FBAB53160F5BBC34BCB9C2E45F30DE6DE3745B6DE471F65AA"},
+        {@"app\assets\appearance\rest\waiting.png","7A3795AABE1C0A2D65A0AAA5995A01F49C50843736C280C2E1BD3CA5C46258D7"},
+        {@"app\assets\appearance\rest\wake-up.png","303FBBD6C4FE5B3B314E71F4217CA3597F477299782AFF74196D1EC2D630457C"},
+        {@"app\assets\appearance\rest\wink.png","80B07156B91646CF1B28E2408FF2001C56E50DCCD1A492389FE4AF15BE25C543"},
+        {@"app\assets\appearance\rest\working.png","FD3076DFEE5751E15369D8F6B4FD39BE17BE7492C33CA6448606DA089E62A592"},
+        {@"app\version.json","761208129710FD8042E21D64D25433E8BC9FA8EC5F2390CBD68C529E06BB995A"},
+        {@"app\scripts\MIU-AI-PET-Native.zip","9FD710E954EBC843FE590CC5682A9C2A6D8D91C3E34ACE15056837C9C826D085"}
     };
     static int Apply(string target,string old,string stage,string[][] files,bool login,bool remove)
     {
@@ -369,7 +395,8 @@ static class Installation
                     string current,prior;
                     bool replacing=payload.TryGetValue(name,out current);
                     string actual=Hash(path);
-                    bool matches=Compare.Equals(actual,current)||PreviousFiles.TryGetValue(name,out prior)&&Compare.Equals(actual,prior);
+                    bool matches=Compare.Equals(name,OldStills)&&Compare.Equals(actual,"0769BB33A2D82F55F337A6D87B77C8E3D275A4A8BD385F8F20C47FE8EAF08CD5")||
+                        Compare.Equals(actual,current)||PreviousFiles.TryGetValue(name,out prior)&&Compare.Equals(actual,prior)||Release090.TryGetValue(name,out prior)&&Compare.Equals(actual,prior);
                     if(matches||!remove&&replacing&&(same||Compare.Equals(name,Program)))
                         changes.Move(path,Path.Combine(backup,name)+(matches?"":".bak"),matches);
                 }
@@ -408,6 +435,32 @@ static class Installation
     static void Signal(int phase)
     {
         WritePrivateProfileString("Work","Stage",phase.ToString(),Path.Combine(Temp,"progress.ini"));
+    }
+    // Run after commit, including silent installs. A graphics failure must not roll back a working app.
+    static void PrepareStills(string target)
+    {
+        string ini=Path.Combine(Temp,"progress.ini");
+        Signal(6);
+        int status=1;
+        try{
+            string exe=Exe(target);
+            var start=new ProcessStartInfo(exe,"--prepare-stills --out "+Quote(Local)){
+                WorkingDirectory=Path.GetDirectoryName(exe),UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true};
+            using(var worker=Process.Start(start)){
+                while(true){
+                    var read=worker.StandardOutput.ReadLineAsync();
+                    if(!read.Wait(120000)){worker.Kill();throw new IOException("Still preparation stopped responding.");}
+                    if(read.Result==null)break;
+                    var fields=read.Result.Split('/');
+                    int done,total;
+                    if(fields.Length!=2||!int.TryParse(fields[0],out done)||!int.TryParse(fields[1],out total)||done<0||done>total)continue;
+                    WritePrivateProfileString("Work","Total",fields[1],ini);
+                    WritePrivateProfileString("Work","Done",fields[0],ini);
+                }
+                if(worker.WaitForExit(15000))status=worker.ExitCode;
+            }
+        }catch(Exception ex){Log(ex);}
+        WritePrivateProfileString("Work","Stills",status.ToString(),ini);
     }
     internal static int Run(string mode)
     {
@@ -462,6 +515,7 @@ static class Installation
                 error=107;
                 int result=Apply(target,old,stage,files,plan[2]=="1",remove);
                 if(result==0&&snapshot!=null)CompactUpgrade(snapshot,files);
+                if(result==0&&!remove)PrepareStills(target);
                 return result;
             }finally{
                 if(!remove){ClearStage(stage,files);if(File.Exists(Path.Combine(Temp,"new-root")))Empty(target);}

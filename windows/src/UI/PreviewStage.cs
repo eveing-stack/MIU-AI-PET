@@ -64,6 +64,14 @@ sealed class CloudView : Grid {
     readonly Engine e;
     readonly ScrollViewer viewport;
     readonly PreviewStage fallback;
+    readonly Image mirror=new(){Width=224,Height=224,Stretch=Stretch.Uniform};
+    readonly Image still=new(){Width=224,Height=224,Stretch=Stretch.Uniform};
+    double availableHeight=620;
+    internal void ResizeFor(double available){
+        availableHeight=available;
+        Height=fallback.Height=Math.Min(Math.Clamp(ActualWidth/2.22,142,245),Math.Clamp(availableHeight-317,90,245));
+        mirror.Width=mirror.Height=still.Width=still.Height=Height-4;
+    }
     readonly Image scene=new(){Stretch=Stretch.Fill};
     RealtimePet renderer;
     double time,last,next,sample,x,y,night;
@@ -77,15 +85,14 @@ sealed class CloudView : Grid {
 
     internal CloudView(Engine engine,ScrollViewer scroll){
         e=engine;viewport=scroll;Height=228;
-        var view=new Image{Width=224,Height=224,Stretch=Stretch.Uniform};
-        e.Visibility.Mirror(view);
-        RenderOptions.SetBitmapScalingMode(view,BitmapScalingMode.HighQuality);
+        e.Visibility.Mirror(mirror);
+        RenderOptions.SetBitmapScalingMode(mirror,BitmapScalingMode.HighQuality);
+        RenderOptions.SetBitmapScalingMode(still,BitmapScalingMode.HighQuality);
         RenderOptions.SetBitmapScalingMode(scene,BitmapScalingMode.HighQuality);
-        fallback=new PreviewStage(view,228);
+        fallback=new PreviewStage(mirror,228);
         Children.Add(fallback);Children.Add(scene);
         SizeChanged+=(_,_)=>{
-            Height=fallback.Height=Math.Max(ActualWidth/4,Math.Clamp(ActualWidth/2.22,166,228));
-            view.Width=view.Height=Height-4;
+            ResizeFor(availableHeight);
             Clip=new RectangleGeometry(new Rect(RenderSize),14,14);
         };
         MouseMove+=(_,args)=>Look(args.GetPosition(this));
@@ -96,7 +103,24 @@ sealed class CloudView : Grid {
     internal void Look(Point point){
         aim=new Point(Math.Clamp(2*point.X/ActualWidth-1,-1,1),Math.Clamp(1-2*point.Y/ActualHeight,-1,1));
     }
-    internal void Play(string state){preview=state;previewUntil=Environment.TickCount64+3500;}
+    internal bool BasicSample {get;private set;}
+    internal string StillPreview=>fallback.IsVisible&&fallback.Child==still?preview:null;
+    internal void Play(string state){
+        preview=state;previewUntil=Environment.TickCount64+3500;
+        still.Source=null;SyncStill();
+    }
+    void SyncStill(){
+        // Keep the desktop binding intact while the inspector shows a different action.
+        if(fallback.IsVisible&&previewUntil>Environment.TickCount64){
+            if(still.Source==null){
+                still.Source=MiuStudio.Emergency.ActionSample(e.S.Appearance.Applied,Pet.ClipFor(preview),out bool basic);
+                BasicSample=basic;
+            }
+            fallback.Child=still;
+        }else if(fallback.Child==still){
+            fallback.Child=mirror;still.Source=null;
+        }
+    }
     internal void Sync(){
         if(!IsVisible||!IsLoaded||Window.GetWindow(this)?.WindowState==WindowState.Minimized||!IsDescendantOf(viewport)||
             !TransformToAncestor(viewport).TransformBounds(new Rect(RenderSize)).IntersectsWith(new Rect(viewport.RenderSize))){
@@ -105,14 +129,14 @@ sealed class CloudView : Grid {
         if(!e.Pet.Accelerated||SystemParameters.HighContrast){
             Stop(true);return;
         }
-        if(renderer!=null)return;
+        if(renderer!=null){SyncStill();return;}
         fallback.Visibility=Visibility.Visible;
         renderer=new RealtimePet(true,e.S.Appearance);
         night=Material.Dark?1:0;
         if(renderer.Ready)CompositionTarget.Rendering+=Render;
     }
     void Stop(bool showPortrait=false){
-        fallback.Visibility=showPortrait?Visibility.Visible:Visibility.Collapsed;
+        fallback.Visibility=showPortrait?Visibility.Visible:Visibility.Collapsed;SyncStill();
         if(renderer==null)return;
         CompositionTarget.Rendering-=Render;
         renderer.Dispose();renderer=null;

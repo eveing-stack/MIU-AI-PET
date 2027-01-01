@@ -77,8 +77,8 @@ sealed partial class Desk
         var give=MoveTile082(false,()=>Run(()=>Export082()));
         var take=MoveTile082(true,ChooseBackup082);
         Grid.SetColumn(take,1);tiles.Children.Add(give);tiles.Children.Add(take);host.Children.Add(tiles);
-        var safety=Hint082(L("换机包包含人设、记忆、聊天、已保存的图片与附件、作品、表情和设置。密钥与缓存留在本机。",
-            "Transfers include your profile, memories, chats, saved files, creations, stickers and settings. Keys and cache stay here."),11);
+        var safety=Hint082(L("换机包包含人设、记忆及变更记录、聊天、附件、作品、表情和设置。密钥、授权和待处理任务留在本机。",
+            "Transfers include your profile, memories and their change history, chats, saved files, creations, stickers and settings. Keys, permissions and pending tasks stay here."),11);
         host.Children.Add(safety);
         var details=new DockPanel{Margin=new Thickness(0,10,0,0)};
         var now=Command(L("立即备份","Back up now"),"\uE74E",null,"primaryBtn");

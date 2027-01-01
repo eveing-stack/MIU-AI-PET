@@ -13,6 +13,22 @@ namespace Miu;
 
 sealed partial class Desk
 {
+    void RevealMessage091(string sid,long id){
+        var ids=e.Books.Read($"select id from msgs where sid={Db.Q(sid)} and id>{id} order by id desc");
+        dismissOverlay?.Invoke();SwitchChat(sid);
+        beforeMessage=0;newerPages.Clear();
+        for(int i=ChatPageSize-1;i<ids.Count;i+=ChatPageSize){
+            newerPages.Push(beforeMessage);beforeMessage=long.Parse(ids[i][0]);
+        }
+        RenderChatV4();
+        var row=conversationRows.Children.OfType<FrameworkElement>().FirstOrDefault(x=>x.Tag is ChatStamp r&&r.Id==id.ToString());
+        if(row!=null){
+            conversationScroll.Stop();conversationScroll.UpdateLayout();
+            double top=row.TranslatePoint(new Point(),conversationScroll).Y+conversationScroll.VerticalOffset;
+            conversationScroll.ScrollToVerticalOffset(Math.Max(0,top-26));Flash(row);
+        }
+    }
+
     void SearchMessages082(bool favorites)
     {
         var shade=new Grid{Background=new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(72,14,29,54))};
@@ -42,19 +58,7 @@ sealed partial class Desk
             try{
                 if(e.Books.Read($"select 1 from msgs where id={match.Id} and sid={Db.Q(match.Sid)} and at={Db.Q(match.At)}").Count==0)
                     throw new IOException(L("消息已变更，请重新查找。","This message changed. Search again."));
-                var ids=e.Books.Read($"select id from msgs where sid={Db.Q(match.Sid)} and id>{match.Id} order by id desc");
-                dismissOverlay?.Invoke();SwitchChat(match.Sid);
-                beforeMessage=0;newerPages.Clear();
-                for(int i=ChatPageSize-1;i<ids.Count;i+=ChatPageSize){
-                    newerPages.Push(beforeMessage);beforeMessage=long.Parse(ids[i][0]);
-                }
-                RenderChatV4();
-                var row=conversationRows.Children.OfType<FrameworkElement>().FirstOrDefault(x=>x.Tag is ChatStamp r&&r.Id==match.Id.ToString());
-                if(row!=null){
-                    conversationScroll.Stop();conversationScroll.UpdateLayout();
-                    double top=row.TranslatePoint(new Point(),conversationScroll).Y+conversationScroll.VerticalOffset;
-                    conversationScroll.ScrollToVerticalOffset(Math.Max(0,top-26));Flash(row);
-                }
+                RevealMessage091(match.Sid,match.Id);
             }catch(Exception ex){Notice082(U.Safe(ex.Message));}
         }
         async void Search(){

@@ -15,20 +15,24 @@ public partial class Studio
     public void RefreshPanel(bool keepScroll=false)
     {
         double offset=keepScroll?Scroller.VerticalOffset:0;
+        BuildHeader();
         if(!pro||tab!=1)View.Solo=-1;
         sync.Clear();
         Tabs.Children.Clear();
-        lookRows.Clear();
+        lookRows.Clear();upcoming.Clear();
         Fields.Children.Clear();
 
         if(pro)
         {
-            string[] captions=english ? ["Material","Light","Face","Motion","My looks"] : ["材质","光影","表情","动画","我的方案"];
+            Tabs.Columns=6;
+            string[] captions=english ? ["Surface","Light","Face","Motion","Saved","Style"] : ["材质","光影","表情","动画","方案","造型"];
             for(int i=0;i<captions.Length;i++)
             {
                 int index=i;
                 var button=ButtonFor(captions[i],()=>Mode(true,index));
-                button.Height=narrow?38:45;button.FontSize=english?14:16;
+                button.Height=narrow?38:43;button.FontSize=english?12.5:14;
+                if(i==4)AutomationProperties.SetName(button,L("我的方案","My looks"));
+                if(i==5)AutomationProperties.SetName(button,L("造型与穿搭","Style & outfits"));
                 button.Padding=Zero;
                 if(i==tab) { button.Foreground=B("brand");button.FontWeight=FontWeights.Bold; }
                 Tabs.Children.Add(new Border { Child=button, BorderBrush=B(i==tab?"brand":"line"), BorderThickness=new Thickness(0,0,0,i==tab?2.5:1) });
@@ -40,12 +44,13 @@ public partial class Studio
                 case 2: Face(); break;
                 case 3: MotionPanel(); break;
                 case 4: MyLooks(); break;
+                case 5: StyleOptions(); break;
             }
         }
         else
         {
             View.LightIndex=0;
-            Simple();
+            StyleOptions();
         }
         SyncValues();
         UpdateHistory();

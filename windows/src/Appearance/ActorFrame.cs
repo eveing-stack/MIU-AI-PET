@@ -24,7 +24,7 @@ internal sealed class ActorFrame
     internal delegate int SetLighting(IntPtr device,byte[] data,int size);
     internal static readonly string BuiltIn=Path.Combine(AppContext.BaseDirectory,"assets","appearance","Studio.ibl");
     static byte[]? studio;
-    internal readonly float[] Values=new float[132];
+    internal readonly float[] Values=new float[184];
     internal LookBook? Book;
     internal byte[]? Temp;
     internal RenderPlan Plan=RenderPlan.Cinema;
@@ -40,7 +40,7 @@ internal sealed class ActorFrame
     int phase;
     Look? previous;
     Pose last;
-    readonly float[] previousData=new float[132];
+    readonly float[] previousData=new float[184];
     void Light(IntPtr device,string map,SetLighting load)
     {
         if(lastMap==map&&lastTemp==Temp)return;
@@ -93,6 +93,11 @@ internal sealed class ActorFrame
         double shine=l.UseReflection&&plan.Reflections>0?l.Shine*.01:0;
         double glow=l.UseBloom&&plan.Glow>0?l.Bloom*.01:0;
         double scale=director?1.0:smart;
+        // Clothing already adds clearance in framing091. The standalone headset spans both edges.
+        if(!director&&l.Cape==0&&l.Garment==0&&l.Neck==0){
+            double edge=l.Hat==3&&l.EarStyle<=2?.15:0;
+            zoom*=1-Max(edge,m.Padding);
+        }
         Put(0,w,h,now,zoom);
         Put(1,m.Yaw,m.Pitch,m.Roll,m.Stretch);
         Put(2,m.X,m.Y,m.EarL,m.EarR);
@@ -134,6 +139,19 @@ internal sealed class ActorFrame
         Put(30,m.Listening,m.Sad,m.Surprise,m.Greeting);
         Put(31,plan.Shadows,plan.Reflections,plan.Refraction,plan.Particles);
         Put(32,plan.Glow,facePower,boot,flow);
+        Put(33,l.EyeStyle,l.EarStyle,l.DotSpacing*.01,l.DotSize*.01);
+        Put(34,l.EarLength*.01,l.EarSpread*.01,l.EarPitch*.01,l.EarSpring*.01);
+        Put(35,l.EyeGlow*.01,l.EyeMood,m.Check,Reduced||plan.Reduce?0:plan.Physics);
+        Put(36,0,l.Glasses,l.Cape,l.Garment);
+        Put(37,l.Hat,l.Neck,0,0);
+        Put(38,l.Cord?1:0,l.CapeStyle,l.GarmentStyle,91);
+        Color(39,l.FrameColor,m.PhysicsTime>0||m.Period>0?m.PhysicsTime:now);
+        Color(40,l.CapeColor,m.Period);
+        Color(41,l.GarmentColor,l.EyeSize*.01);
+        Color(42,l.HatColor,l.EyeSpacing*.01);
+        Color(43,l.TrimColor,1);
+        Put(44,m.TipL.X,m.TipR.X,m.TipL.Y,m.TipR.Y);
+        Put(45,m.TravelX,m.TravelY,0,0);
         if(taa){
             // On a frozen pose there is no subpixel movement to reconstruct. Keep one stable sample grid.
             bool frozen=Values.AsSpan(0,16).SequenceEqual(previousData.AsSpan(0,16))
@@ -147,7 +165,8 @@ internal sealed class ActorFrame
                 &&Values[85]==previousData[85]&&Values[86]==previousData[86]
                 &&Values.AsSpan(16,60).SequenceEqual(previousData.AsSpan(16,60))
                 &&Values.AsSpan(88,24).SequenceEqual(previousData.AsSpan(88,24))
-                &&Values.AsSpan(124,8).SequenceEqual(previousData.AsSpan(124,8));
+                &&Values.AsSpan(124,35).SequenceEqual(previousData.AsSpan(124,35))
+                &&Values.AsSpan(160,20).SequenceEqual(previousData.AsSpan(160,20));
             Values[79]=canBlend?1:0;
             Array.Copy(Values,previousData,Values.Length);
         }

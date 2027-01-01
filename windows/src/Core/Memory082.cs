@@ -11,6 +11,7 @@ internal sealed record MemoryItem(long Id, string Body, string At, string Source
 {
     public string SourceLabel => Source switch {
         "ai" => WorkView.L("其他 AI 导入","Imported from another AI"),
+        "learned" => WorkView.L("日常聊天学习","Learned from chat"),
         "manual" => WorkView.L("手动添加", "Added by you"),
         "chat" => WorkView.L("来自聊天", "From a message"),
         "request" => WorkView.L("对话指令", "Chat request"),
@@ -32,19 +33,24 @@ sealed partial class Books
         bool old=keys.SequenceEqual(MemoryColumns.Take(3));
         if ((!old && !keys.SequenceEqual(MemoryColumns)) || columns[0][5]!="1" ||
             db.Query("select 1 from mem where body is null or typeof(body)<>'text' or length(body)>6000 or instr(body,char(0))>0 limit 1").Count>0 ||
-            (!old && db.Query("select 1 from mem where coalesce(source,'') not in ('legacy','manual','chat','request','nickname','ai') or coalesce(pinned,-1) not in (0,1) or coalesce(locked,-1) not in (0,1) limit 1").Count>0))
+            (!old && db.Query("select 1 from mem where coalesce(source,'') not in ('legacy','manual','chat','request','nickname','ai','learned') or coalesce(pinned,-1) not in (0,1) or coalesce(locked,-1) not in (0,1) limit 1").Count>0))
             throw new IOException(WorkView.L("记忆数据格式不兼容。","Unsupported memory data."));
+        if(!old)CheckChanges(db);
         return old;
     }
 
     internal static void EnsureMemory(Db db)
     {
-        if (!CheckMemory(db)) return;
+        bool old=CheckMemory(db);
+        if(!old&&HasChanges(db))return;
         db.Query("begin immediate");
         try {
-            db.Query("alter table mem add column source text not null default 'legacy'");
-            db.Query("alter table mem add column pinned integer not null default 0");
-            db.Query("alter table mem add column locked integer not null default 0");
+            if(old){
+                db.Query("alter table mem add column source text not null default 'legacy'");
+                db.Query("alter table mem add column pinned integer not null default 0");
+                db.Query("alter table mem add column locked integer not null default 0");
+            }
+            CreateChanges(db);CheckChanges(db);
             db.Query("commit");
         } catch { db.Query("rollback"); throw; }
     }
@@ -54,9 +60,14 @@ sealed partial class Books
         // An existing lock or pin is never lost. An explicit local source wins.
         bool old=db.Query("pragma inc.table_info(mem)").Count==3;
         string fields=old?"'legacy',0,0":"source,pinned,locked";
-        db.Query("insert into main.mem(body,at,source,pinned,locked) select body,at,"+fields+@" from inc.mem where 1
+        // Re-importing a stale archive must not resurrect a local undo or an older revision.
+        string accept=HasChanges(db,"inc")?@"i.source<>'learned' or not exists(
+            select 1 from inc.memory_changes a join main.memory_changes b on b.slot=a.slot
+            where a.mid=i.id and ((a.sid=b.sid and a.stamp=b.stamp) or (b.mid<>0 and b.undone=0 and b.kind<>'protected')))":"1";
+        db.Query($@"insert into main.mem(body,at,source,pinned,locked) select body,at,{fields} from inc.mem i where {accept}
             on conflict(body) do update set pinned=max(mem.pinned,excluded.pinned),
-            locked=max(mem.locked,excluded.locked),source=case when mem.source='legacy' then excluded.source else mem.source end");
+            locked=max(mem.locked,excluded.locked),source=case when mem.source='legacy' and excluded.source<>'learned' then excluded.source else mem.source end");
+        MergeChanges(db);
     }
 
     internal List<MemoryItem> MemoryItems(string query="",int filter=0)
@@ -88,7 +99,8 @@ sealed partial class Books
             return long.Parse(db.Query("select last_insert_rowid()")[0][0]);
         }
         var prior=EditableMemory(db,id.Value,expected);
-        db.Query($"update mem set body={value} where id={id} and locked=0");
+        db.Query($"update mem set body={value},source=case when source='learned' then 'manual' else source end,at={Db.Q(DateTimeOffset.UtcNow.ToString("o"))} where id={id} and locked=0");
+        LastRecall="";
         if(prior!=body)ForgetName(prior);
         return id;
     }
@@ -105,7 +117,12 @@ sealed partial class Books
     {
         using var lease=StorageLease.Enter(s);using var db=new Db(Mem);
         var prior=EditableMemory(db,id,expected);
-        db.Query($"delete from mem where id={id} and locked=0");
+        CancelLearning();LastRecall="";
+        db.Query("pragma secure_delete=on");
+        Transaction(db,()=>{
+            db.Query($"delete from memory_changes where mid={id}");
+            db.Query($"delete from mem where id={id} and locked=0");
+        });
         ForgetName(prior);
     }
     internal void ForgetUnlocked()
@@ -113,21 +130,17 @@ sealed partial class Books
         using var lease=StorageLease.Enter(s);using var db=new Db(Mem);
         var name="以后叫我"+U.S(s.P,"user");
         bool forget=db.Query("select 1 from mem where locked=0 and body="+Db.Q(name)).Count>0;
-        db.Query("delete from mem where locked=0");
+        CancelLearning();LastRecall="";
+        db.Query("pragma secure_delete=on");
+        Transaction(db,()=>{
+            db.Query("delete from memory_changes where mid=0 or mid in (select id from mem where locked=0)");
+            db.Query("delete from mem where locked=0");
+        });
         if(forget)ForgetName(name);
     }
     void ForgetName(string previous)
     {
         if(previous!="以后叫我"+U.S(s.P,"user"))return;
         s.P["user"]="你";s.P["moodNoNickname"]=true;s.Save();
-    }
-
-    public string Relevant(string q)
-    {
-        var chars=q.ToLowerInvariant().Where(char.IsLetterOrDigit).Distinct().Take(128).ToHashSet();
-        if(chars.Count<2)return "";
-        return string.Join("\n",MemoryItems().Select(m=>(item:m,score:m.Body.ToLowerInvariant().Where(chars.Contains).Distinct().Count()))
-            .Where(v=>v.score>=2&&!SensitiveMemory(v.item.Body)).OrderByDescending(v=>v.item.Pinned).ThenByDescending(v=>v.score)
-            .Take(3).Select(v=>Data.Short(v.item.Body,400)));
     }
 }

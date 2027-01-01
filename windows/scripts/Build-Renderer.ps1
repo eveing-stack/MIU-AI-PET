@@ -20,9 +20,12 @@ try{
     & $fxc.FullName /nologo /O3 /T vs_5_0 /E VS /Fh miu_vs.h /Vn petVS "$src/Cat.hlsl"
     & $fxc.FullName /nologo /O3 /T ps_5_0 /E PS /Fh miu_ps.h /Vn petPS "$src/Cat.hlsl"
     & $fxc.FullName /nologo /O3 /T ps_5_0 /E resolve /Fh resolve.h /Vn resolvePS "$src/Resolve.hlsl"
-    & "$vc\bin\Hostx64\x64\cl.exe" /nologo /W4 /utf-8 /MT /O2 /EHsc /LD /I. "/I$vc\include" "/I$sdk\Include\$v\ucrt" "/I$sdk\Include\$v\um" "/I$sdk\Include\$v\shared" "/I$sdk\Include\$v\winrt" "$src\Renderer.cpp" "$src\Welcome.cpp" "$src\Optics.cpp" user32.lib dxgi.lib d3d9.lib d3d11.lib dcomp.lib /link "/LIBPATH:$vc\lib\x64" "/LIBPATH:$sdk\Lib\$v\ucrt\x64" "/LIBPATH:$sdk\Lib\$v\um\x64" /OUT:MIU.Renderer.dll
+    & $fxc.FullName /nologo /O3 /T vs_5_0 /E tailor /Fh tailor.h /Vn tailorVS "$src/Wardrobe.hlsl"
+    & $fxc.FullName /nologo /O3 /T ps_5_0 /E weave /Fh weave.h /Vn weavePS "$src/Wardrobe.hlsl"
+    & "$vc\bin\Hostx64\x64\cl.exe" /nologo /W4 /utf-8 /MT /O2 /EHsc /LD /I. "/I$vc\include" "/I$sdk\Include\$v\ucrt" "/I$sdk\Include\$v\um" "/I$sdk\Include\$v\shared" "/I$sdk\Include\$v\winrt" "$src\Renderer.cpp" "$src\Welcome.cpp" "$src\Optics.cpp" "$src\Wardrobe.cpp" user32.lib dxgi.lib d3d9.lib d3d11.lib dcomp.lib /link "/LIBPATH:$vc\lib\x64" "/LIBPATH:$sdk\Lib\$v\ucrt\x64" "/LIBPATH:$sdk\Lib\$v\um\x64" /OUT:MIU.Renderer.dll
     Copy-Item -LiteralPath MIU.Renderer.dll -Destination $src -Force
 }finally{
     Pop-Location
     if($temp.Parent.FullName -eq [IO.Path]::GetTempPath().TrimEnd('\')){Remove-Item -LiteralPath $temp.FullName -Recurse -Force}
 }
+

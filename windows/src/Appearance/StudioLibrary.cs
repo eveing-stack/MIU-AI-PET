@@ -1,6 +1,8 @@
 #nullable enable
 using System;
 using System.IO;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -69,25 +71,104 @@ public partial class Studio
             RefreshPanel(true);
         },cancel:L("取消","Cancel"));
     }
-    private readonly System.Collections.Generic.List<(Image frame,Look look)> lookRows=new();
+    private readonly List<(Image frame,Look look,string key)> lookRows=new(),extraRows=new();
+    private readonly Dictionary<string,ImageSource> thumbCache=new();
+    private readonly Queue<string> thumbOrder=new();
+    private readonly Queue<(Look look,string key)> upcoming=new();
+    private Optics? thumbGpu;
     private bool queued;
+    private string ThumbnailKey(Look look)=>Emergency.Key(look)+
+        (look.Smart?$"/{book.Dark}/{DateTime.Now.Ticks/TimeSpan.TicksPerMinute/10}":"");
+    private void Prepare(int count,Action<Look,int> change)
+    {
+        for(int i=0;i<count;i++){
+            var look=Draft.Copy();change(look,i);
+            string key=ThumbnailKey(look);
+            if(!thumbCache.ContainsKey(key))upcoming.Enqueue((look,key));
+        }
+    }
+    private void Thumbnail(Image frame,Look look,bool inPanel=true)
+    {
+        if(!book.Plan.Enabled){frame.Source=Emergency.ForLook(look);return;}
+        string key=ThumbnailKey(look);
+        if(thumbCache.TryGetValue(key,out var image))frame.Source=image;
+        if(inPanel)lookRows.Add((frame,look,key));
+        else{
+            frame.Loaded+=(_,_)=>{extraRows.Add((frame,look,key));ScheduleThumbnails();};
+            frame.Unloaded+=(_,_)=>extraRows.RemoveAll(row=>row.frame==frame);
+        }
+    }
     private void ScheduleThumbnails()
     {
-        if(queued||lookRows.Count==0)return;
+        if(queued||lookRows.Count+extraRows.Count==0)return;
         queued=true;
-        Dispatcher.InvokeAsync(()=>{
-            queued=false;
-            if(!IsVisible||!Scroller.IsVisible)return;
-            foreach(var (frame,look) in lookRows){
-                if(!frame.IsVisible||!frame.IsLoaded)continue;
-                double y=frame.TranslatePoint(new Point(),Scroller).Y;
-                if(y < -200||y>Scroller.ActualHeight+150){frame.Source=null;continue;}
-                if(frame.Source!=null||y < -64||y>Scroller.ActualHeight+20)continue;
-                frame.Source=Preview.Thumbnail(look,book);
-                ScheduleThumbnails();
-                return;
+        // Start the first small grid during layout. Once mounted, let input and layout finish first.
+        if(IsVisible&&!IsLoaded&&lookRows.Count is >0 and <=12)DrawThumbnails();
+        else Dispatcher.InvokeAsync(DrawThumbnails,System.Windows.Threading.DispatcherPriority.Loaded);
+    }
+    private async void DrawThumbnails()
+    {
+        try{
+            while(IsVisible&&book.Plan.Enabled){
+                Image? target=null;
+                Look? next=null;
+                string id="";
+                foreach(var (frame,look,key) in lookRows.Concat(extraRows)){
+                    if((IsLoaded||lookRows.Count>12)&&(!frame.IsVisible||!frame.IsLoaded))continue;
+                    if(lookRows.Count>12&&Scroller.IsAncestorOf(frame)){
+                        double y=frame.TranslatePoint(new Point(),Scroller).Y;
+                        if(y < -200||y>Scroller.ActualHeight+150){frame.Source=null;continue;}
+                        if(y < -72||y>Scroller.ActualHeight+20)continue;
+                    }
+                    if(frame.Source!=null)continue;
+                    if(thumbCache.TryGetValue(key,out var hit)){frame.Source=hit;continue;}
+                    target=frame;next=look;id=key;break;
+                }
+                bool night=book.Dark;
+                if(next==null){
+                    // Render one adjacent row group without waiting for WPF between tiles.
+                    var warm=new List<(Look look,string key)>(6);
+                    while(warm.Count<6&&upcoming.TryDequeue(out var row)){
+                        if(!thumbCache.ContainsKey(row.key)&&!warm.Any(x=>x.key==row.key))warm.Add(row);
+                    }
+                    if(warm.Count==0)return;
+                    var ready=await Task.Run(()=>warm.Select(x=>RenderThumbnail(x.look,night)).ToArray());
+                    for(int i=0;i<warm.Count;i++)CacheThumbnail(warm[i].key,ready[i]);
+                    continue;
+                }
+                var image=await Task.Run(()=>RenderThumbnail(next,night));
+                CacheThumbnail(id,image);
+                if(target!=null)target.Source=image;
             }
-        },System.Windows.Threading.DispatcherPriority.Background);
+        }finally{
+            queued=false;
+            if(!IsLoaded)ReleaseThumbnails();
+        }
+    }
+    private void CacheThumbnail(string id,ImageSource image)
+    {
+        if(image is not System.Windows.Media.Imaging.WriteableBitmap)return;
+        if(thumbCache.Count>=96)thumbCache.Remove(thumbOrder.Dequeue());
+        thumbCache[id]=image;thumbOrder.Enqueue(id);
+    }
+    private ImageSource RenderThumbnail(Look look,bool night)
+    {
+        try{
+            if(Emergency.Exact(look) is {} preset)return preset;
+            var gpu=thumbGpu??=Optics.TryOpen();
+            if(gpu==null)return Emergency.ForLook(look);
+            gpu.Uniform.Book=book;
+            gpu.Uniform.Dark=night;
+            gpu.Uniform.Reduced=true;
+            gpu.Uniform.LightSlots??=new string?[8];
+            var image=gpu.Frame(192,192,look,new Pose(),-1,1.02);
+            image.Freeze();return image;
+        }catch(Exception e)when(Optics.DeviceError(e)){thumbGpu?.Dispose();thumbGpu=null;return Emergency.ForLook(look);}
+    }
+    private void ReleaseThumbnails()
+    {
+        if(queued)return;
+        thumbGpu?.Dispose();thumbGpu=null;
     }
     private void MyLooks()
     {
@@ -124,7 +205,7 @@ public partial class Studio
             DockIn(row,use,Dock.Right);
             var preview=new DockPanel();
             var frame=new Image{Height=44,Width=47,Margin=new Thickness(0,0,10,0)};
-            lookRows.Add((frame,look));
+            Thumbnail(frame,look);
             DockIn(preview,frame,Dock.Left);
             var label=Text(name,14.5);preview.Children.Add(label);
             var b=ButtonFor(preview,()=>{ReplaceLook(look);if(!book.HasLighting(look.Map))MissingEnvironment();},L("预览 ","Preview ")+name);

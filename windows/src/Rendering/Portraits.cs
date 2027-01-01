@@ -17,27 +17,28 @@ internal static class Portraits
     static long retry;
     internal static string Clip(int index)=>index<samples.Length&&index>=0?samples[index]:
         index>=12&&index<12+StickerEngine.Builtins.Length?StickerEngine.Builtins[index-12].Id[4..]:"idle";
+    internal static BitmapSource Action(string id)=>Face(Pet.ClipFor(id));
     internal static BitmapSource Face(int index=0)=>Face(Clip(index));
     internal static BitmapSource Face(string clip)
     {
         var book=Active?.Appearance;
-        if(book==null||!book.Plan.Enabled)return Emergency.Still(clip);
+        if(book==null)return Emergency.Still(clip);
+        if(!book.Plan.Enabled)return Emergency.ActionSample(book.Applied,clip,out _);
         if(last!=book.Applied||quality!=book.Plan){cache.Clear();last=book.Applied;quality=book.Plan;}
         if(cache.TryGetValue(clip,out var image))return image;
+        // Emergency owns the preset cache. Do not retain a temporary basic image past first-run preparation.
+        if(Emergency.Exact(last,clip) is {} preset)return preset;
         if(device==null&&Environment.TickCount64>=retry)device=Optics.TryOpen();
-        if(device==null){if(Environment.TickCount64>=retry)retry=Environment.TickCount64+10000;return Emergency.Still(clip);}
+        if(device==null){if(Environment.TickCount64>=retry)retry=Environment.TickCount64+10000;return Emergency.ActionSample(book.Applied,clip,out _);}
         try{
             var frame=new float[28];
-            bool unique=clip is "speaking" or "listening";
-            StickerMotion.Sample(frame,unique?"idle":clip,256,clip=="wink"?.17:.21);
-            if(clip=="speaking")frame[13]=1;
-            if(clip=="listening"){frame[23]=1;frame[4]=-.16f;frame[9]=1;}
+            var model=StickerMotion.Portrait(frame,clip,176);
             device.Uniform.Book=book;device.Uniform.Dark=book.Dark;
             device.Uniform.Plan=book.Plan with{Temporal=false};
-            var result=device.Frame(256,256,last,Pose.From(frame),-1,1,samples:book.Plan.Samples);
+            var result=device.Frame(176,176,last,model,-1,1,samples:Math.Min(2,book.Plan.Samples));
             result.Freeze();return cache[clip]=result;
         }catch(Exception ex)when(Optics.DeviceError(ex)){
-            Release();retry=Environment.TickCount64+10000;return Emergency.Still(clip);
+            Release();retry=Environment.TickCount64+10000;return Emergency.ActionSample(book.Applied,clip,out _);
         }
     }
     internal static void Release(){

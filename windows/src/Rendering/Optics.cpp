@@ -6,6 +6,7 @@
 #include <dxgi1_4.h>
 #include <wrl/client.h>
 #include <new>
+#include <map>
 #include "miu_vs.h"
 #include "miu_ps.h"
 #include "resolve.h"
@@ -145,11 +146,11 @@ struct Optics : Appearance {
         CHECK(device->CreateShaderResourceView(previous.Get(),nullptr,history.ReleaseAndGetAddressOf()));
         tw=w;th=h;return true;
     }
-    bool render(UINT w,UINT h,const float* data,ID3D11RenderTargetView* dest){
+    bool render(UINT w,UINT h,const float* data,ID3D11RenderTargetView* dest,Miu::Cloth* actor=nullptr){
         if(!data||!dest)return false;
-        bool taa=data[87]>0;
+        bool taa=!actor&&data[87]>0;
         if(taa&&!temporal(w,h))return false;
-        ctx->UpdateSubresource(params.Get(),0,nullptr,data,0,0);
+        if(!outfit.render(device.Get(),ctx.Get(),params.Get(),data,actor?*actor:outfit.main))return false;
         D3D11_VIEWPORT vp={0,0,(float)w,(float)h,0,1};
         ctx->RSSetViewports(1,&vp);
         ctx->OMSetRenderTargets(1,taa?current.GetAddressOf():&dest,nullptr);
@@ -232,6 +233,7 @@ API Optics* OpenOptics(HWND window) {
 }
 // A shared device can serve any number of visible chat controls. Each owns only its output.
 struct LiveSurface {
+    std::map<UINT,Miu::Cloth> actors;
     ComPtr<IDirect3DSurface9> surface;
     ComPtr<ID3D11RenderTargetView> target;
     UINT size=0;
@@ -244,7 +246,7 @@ API LiveSurface* CreateLive(Optics* p,UINT size,IDirect3DSurface9** back){
     *back=slot->surface.Get();return slot;
 }
 API int DrawLive(Optics* p,LiveSurface* slot,const float* data){
-    if(!p||!slot||!data||!p->render(slot->size,slot->size,data,slot->target.Get()))return -1;
+    if(!p||!slot||!data||!p->render(slot->size,slot->size,data,slot->target.Get(),&slot->actors[0]))return -1;
     p->ctx->Flush();
     return SUCCEEDED(p->device->GetDeviceRemovedReason())?1:-1;
 }
@@ -253,7 +255,7 @@ API int DrawTile(Optics* p,LiveSurface* slot,UINT size,UINT index,const float* d
     UINT cols=slot->size/size;
     if(index>=cols*cols)return -1;
     if((size!=p->width||size!=p->height)&&!p->resize(size,size))return -1;
-    if(!p->render(size,size,data,p->target.Get()))return -1;
+    if(!p->render(size,size,data,p->target.Get(),&slot->actors[index]))return -1;
     ComPtr<ID3D11Resource> output;
     slot->target->GetResource(&output);
     p->ctx->CopySubresourceRegion(output.Get(),0,(index%cols)*size,(index/cols)*size,0,p->surface.Get(),0,nullptr);

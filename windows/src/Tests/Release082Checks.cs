@@ -46,6 +46,9 @@ static partial class Release082Checks
         e.Desk.Width=1280;e.Desk.Height=840;e.Open("首页");await Task.Delay(280);
         if(items.Contains("scale"))await Layout082(e,dir);
         if(items.Contains("memory"))await Memory(e,dir);
+        if(items.Contains("digest"))await Digest091(e,dir);
+        if(items.Contains("everyday"))await Everyday091(e,dir);
+        if(items.Contains("smart-memory"))await SmartUi091(e,dir);
         if(items.Contains("chat"))await Chat(e,dir);
         if(items.Contains("pictures"))await Pictures(e,dir);
         if(items.Contains("ai"))await AiTemplate(e,dir);
@@ -69,9 +72,10 @@ static partial class Release082Checks
             Check(d.Query("select * from mem").Single().SequenceEqual(new[]{"42","我的猫叫晚风","2025-03-14T16:22:00+08:00","legacy","0","0"}),"V0.8.1 schema retains old identity and time");
         }
         var b=e.Books;var desk=e.Desk;
-        desk.Select("记忆");await Capture(desk,dir,"memory-empty");
+        desk.Select("记忆");await Task.Delay(80);Press(Find<Button>(desk,"原始记录"));await Capture(desk,dir,"memory-empty");
         var auto=Find<CheckBox>(desk,"自动保存以「记住：」开头的消息");
         Check(auto.IsChecked==true&&e.S.Bool("autoMemory"),"Prefix memory is enabled for a fresh profile");
+        Check(e.S.Bool("smartMemory")&&e.S.Get("smartModelId")=="","Local chat learning is on by default, online review remains off");
         foreach(bool on in new[]{false,true}){
             auto.IsChecked=on;auto.RaiseEvent(new RoutedEventArgs(CheckBox.ClickEvent,auto));
             Check(new Store(e.S.Root).Bool("autoMemory")==on,"Prefix preference survives reload: "+on);
@@ -105,7 +109,7 @@ static partial class Release082Checks
         b.SaveMemory("小猫的名字叫晚风。",source:"request");
         b.SaveMemory("我喜欢用浅蓝色做界面的强调色。",source:"chat");
         using(var db=new Db(b.Mem))db.Query("insert into mem(body,at) values('周末我喜欢骑车。','2025-06-01T10:00:00Z')");
-        desk.Select("首页");desk.Select("记忆");await Capture(desk,dir,"memory-filled");
+        desk.Select("首页");desk.Select("记忆");await Task.Delay(80);Press(Find<Button>(desk,"原始记录"));await Capture(desk,dir,"memory-filled");
         var list=Find<ListBox>(desk,"长期记忆");
         Check(list.Items.Count==5&&Find<TextBox>(desk,"记忆内容").IsReadOnly,"Locked card and count");
         var search=Find<TextBox>(desk,"搜索记忆");var filter=Find<ComboBox>(desk,"筛选记忆");
@@ -150,7 +154,7 @@ static partial class Release082Checks
         Press(Find<Button>(desk,"完成"));await Task.Delay(230);
         Check(box.Text==text&&box.CaretIndex==caret,"Inline prompt retains edits and cursor");
         desk.Width=1000;desk.Height=680;Words.English=true;e.S.S["theme"]="深色";e.S.S["language"]="en-US";
-        desk.Select("记忆");desk.ApplyThemeTest();await Capture(desk,dir,"memory-en-dark-small");
+        desk.Select("记忆");await Task.Delay(80);Press(Find<Button>(desk,"Saved records"));desk.ApplyThemeTest();await Capture(desk,dir,"memory-en-dark-small");
         desk.Select("人设");await Capture(desk,dir,"persona-en-dark-small");
         Words.English=false;e.S.S["theme"]="跟随系统";e.S.S["language"]="zh-CN";
         desk.Width=1280;desk.Height=840;desk.ApplyThemeTest();

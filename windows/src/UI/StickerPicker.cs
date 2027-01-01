@@ -13,9 +13,8 @@ internal sealed class StickerPicker:Window {
         Children.Add(icon);Children.Add(name);
         DataContextChanged+=(_,args)=>{
             if(args.NewValue is not StickerAsset a)return;
-            int i=Array.FindIndex(StickerEngine.Builtins,b=>b.Id==a.Id);
-            icon.Visibility=i>=0?Visibility.Visible:Visibility.Collapsed;
-            icon.Source=i>=0?Desk.Mascot(12+i):null;
+            icon.Visibility=a.Builtin?Visibility.Visible:Visibility.Collapsed;
+            icon.Source=a.Builtin?Portraits.Action(a.Id):null;
             name.Content=a;ToolTip=a.Builtin?Words.T(a.Name):a.Name;
         };
     }
@@ -56,6 +55,13 @@ internal sealed class StickerPicker:Window {
     DockPanel.SetDock(filter,Dock.Right);tools.Children.Add(filter);
     AutomationProperties.SetName(filter,Words.T("分类"));
     filter.SelectionChanged+=(_,_)=>{if(!refreshing)Refresh();};
+    filter.PreviewMouseWheel+=(_,a)=>{
+        if(filter.IsDropDownOpen)return;
+        DependencyObject view=list;
+        while(view is not ScrollViewer&&VisualTreeHelper.GetChildrenCount(view)>0)view=VisualTreeHelper.GetChild(view,0);
+        if(view is ScrollViewer viewer)viewer.ScrollToVerticalOffset(viewer.VerticalOffset-a.Delta*.6);
+        a.Handled=true;
+    };
     search.Tag=Words.T("搜索名称、标签或心情");search.FontSize=13;
     search.VerticalAlignment=VerticalAlignment.Center;search.SetResourceReference(StyleProperty,"homeEditor");
     AutomationProperties.SetName(search,Words.T("搜索表情"));
@@ -86,7 +92,17 @@ internal sealed class StickerPicker:Window {
     list.SetResourceReference(ItemsControl.ItemContainerStyleProperty,"stickerRow");
     library.Child=list;
     library.SetResourceReference(Border.BackgroundProperty,"railGlass");shelf.Children.Add(library);
-    AutomationProperties.SetName(list,Words.T("贴纸列表"));list.SelectionChanged+=(_,_)=>{if(!refreshing)Preview();};
+    AutomationProperties.SetName(list,Words.T("贴纸列表"));list.SelectionChanged+=(_,_)=>{
+        if(refreshing)return;
+        Preview();
+        if(list.SelectedItem is StickerAsset {Builtin:true} item)engine.PlayCue(item.Id);
+    };
+    list.PreviewMouseLeftButtonDown+=(_,a)=>{
+        if(a.ClickCount==1&&a.OriginalSource is DependencyObject source&&
+           ItemsControl.ContainerFromElement(list,source) is ListBoxItem {IsSelected:true,Content:StickerAsset {Builtin:true} item}){
+            Preview();engine.PlayCue(item.Id);
+        }
+    };
     list.MouseDoubleClick+=(_,_)=>Safe(Choose);list.KeyDown+=(_,k)=>{if(k.Key==Key.Enter){k.Handled=true;Safe(Choose);}};
     details.Margin=new Thickness(12,0,1,0);detailScroll.Content=details;Grid.SetColumn(detailScroll,1);shelf.Children.Add(detailScroll);
     emojiScroll.VerticalScrollBarVisibility=ScrollBarVisibility.Auto;emojiScroll.Content=emojiGrid;
@@ -95,7 +111,7 @@ internal sealed class StickerPicker:Window {
  void Refresh(){if(refreshing)return;refreshing=true;try{foreach(Button b in modes.Children){bool active=Equals(b.Content,Words.T(mode));if(active)modeTrack.Select(b);b.SetResourceReference(ForegroundProperty,active?"brand":"muted");}
     bool em=mode=="Emoji";
     if(em){compactTools.Visibility=Visibility.Collapsed;details.Children.Clear();}
-    library.Visibility=detailScroll.Visibility=filter.Visibility=em?Visibility.Collapsed:Visibility.Visible;emojiScroll.Visibility=em?Visibility.Visible:Visibility.Collapsed;insert.Visibility=mode is "管理" or "Emoji"?Visibility.Collapsed:Visibility.Visible;if(em){emojiGrid.Children.Clear();chosenEmoji=null;insert.IsEnabled=false;int n=0;foreach(var row in Emoji.Where(x=>x.Contains(search.Text.Trim(),StringComparison.OrdinalIgnoreCase)||EmojiText(x).Contains(search.Text.Trim(),StringComparison.OrdinalIgnoreCase))){var g=row.Split(' ')[0];var b=B(g,()=>{chosenEmoji=g;Safe(Choose);});b.Width=48;b.Height=45;b.Padding=new Thickness(4);b.Content=StickerMessage.EmojiView(g,25);b.ToolTip=EmojiText(row);AutomationProperties.SetName(b,g+" "+b.ToolTip);emojiGrid.Children.Add(b);n++;}status.Text=n==0?Words.T("没有找到匹配的 Emoji。"):Words.English?$"{n} emoji · Click to {(editor==null?"copy":"insert")}":$"{n} 个 Emoji · 选择即可{(editor==null?"复制":"插入草稿")}";return;}var previous=(list.SelectedItem as StickerAsset)?.Id;string group=filter.SelectedItem as string??"全部";var all=engine.Search();filter.ItemsSource=new[]{"全部","MIU","我的","收藏","最近"}.Concat(all.Select(x=>x.Category)).Distinct().ToArray();filter.SelectedItem=filter.Items.Contains(group)?group:"全部";var items=engine.Search(search.Text,filter.SelectedItem as string);list.ItemsSource=items;list.SelectedItem=items.FirstOrDefault(x=>x.Id==previous)??items.FirstOrDefault();status.Text=items.Count==0?Words.T("没有找到贴纸。可更换分类或从管理页导入。"):Words.English?$"{items.Count} stickers · MIU {all.Count(x=>x.Builtin)} · Custom {all.Count(x=>!x.Builtin)}":$"{items.Count} 个贴纸 · MIU {all.Count(x=>x.Builtin)}　自定义 {all.Count(x=>!x.Builtin)}";Preview();}catch(Exception ex){status.Text=U.Safe(ex.Message);}finally{refreshing=false;}}
+    library.Visibility=detailScroll.Visibility=filter.Visibility=em?Visibility.Collapsed:Visibility.Visible;emojiScroll.Visibility=em?Visibility.Visible:Visibility.Collapsed;insert.Visibility=mode is "管理" or "Emoji"?Visibility.Collapsed:Visibility.Visible;if(em){emojiGrid.Children.Clear();chosenEmoji=null;insert.IsEnabled=false;int n=0;foreach(var row in Emoji.Where(x=>x.Contains(search.Text.Trim(),StringComparison.OrdinalIgnoreCase)||EmojiText(x).Contains(search.Text.Trim(),StringComparison.OrdinalIgnoreCase))){var g=row.Split(' ')[0];var b=B(g,()=>{chosenEmoji=g;Safe(Choose);});b.Width=48;b.Height=45;b.Padding=new Thickness(4);b.Content=StickerMessage.EmojiView(g,25);b.ToolTip=EmojiText(row);AutomationProperties.SetName(b,g+" "+b.ToolTip);emojiGrid.Children.Add(b);n++;}status.Text=n==0?Words.T("没有找到匹配的 Emoji。"):Words.English?$"{n} emoji · Click to {(editor==null?"copy":"insert")}":$"{n} 个 Emoji · 选择即可{(editor==null?"复制":"插入草稿")}";return;}var previous=(list.SelectedItem as StickerAsset)?.Id;string group=filter.SelectedItem as string??"全部";var all=engine.Search();filter.ItemsSource=new[]{"全部","MIU","我的","收藏","最近"}.Concat(all.Select(x=>x.Category)).Distinct().ToArray();filter.SelectedItem=filter.Items.Contains(group)?group:"全部";var items=engine.Search(search.Text,filter.SelectedItem as string);list.ItemsSource=items;list.SelectedItem=items.FirstOrDefault(x=>x.Id==previous)??items.FirstOrDefault();if(list.SelectedItem!=null)list.ScrollIntoView(list.SelectedItem);status.Text=items.Count==0?Words.T("没有找到贴纸。可更换分类或从管理页导入。"):Words.English?$"{items.Count} stickers · MIU {all.Count(x=>x.Builtin)} · Custom {all.Count(x=>!x.Builtin)}":$"{items.Count} 个贴纸 · MIU {all.Count(x=>x.Builtin)}　自定义 {all.Count(x=>!x.Builtin)}";Preview();}catch(Exception ex){status.Text=U.Safe(ex.Message);}finally{refreshing=false;}}
  void Preview(){
     details.Children.Clear();detailScroll.ScrollToTop();compactTools.Children.Clear();
     compactTools.Visibility=compact&&mode=="管理"?Visibility.Visible:Visibility.Collapsed;

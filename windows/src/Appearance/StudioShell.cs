@@ -169,6 +169,13 @@ public partial class Studio
     private void BuildOverlay()
     {
         Overlay.Children.Clear();Tools.Children.Clear();
+        if(View.Fallback){
+            zoomText=null;View.Compare=false;View.ToolTip=null;
+            string notice=book.Plan.Enabled?L("显卡暂不可用 · 静态预览，正在重试","GPU unavailable · Still image, retrying"):
+                L("静态预览 · 开启 3D 查看完整混搭","Still preview · Enable 3D for the full look");
+            Tools.Children.Add(Text(notice,13,false,B("muted")));
+            return;
+        }
         var tools=Segment(english?["Edit","Light","Interact"]:[compact?"选取":"选取与旋转","调灯光","互动"],View.Tool,SetTool);
         tools.HorizontalAlignment=HorizontalAlignment.Left;
         tools.Width=compact||narrow?222:286;
@@ -189,19 +196,16 @@ public partial class Studio
         var reset=Tiny("\uE72C",L("复位视角","Reset view"),()=>View.ResetCamera(),32);
         var row=Row(zoomOut,zoomText,zoomIn,VerticalRule(),reset);
         Overlay.Children.Add(new Border{Child=row,Background=B("float"),BorderBrush=B("rim"),BorderThickness=new Thickness(1),
-            Visibility=View.Fallback?Visibility.Collapsed:Visibility.Visible,
             CornerRadius=new CornerRadius(19),Padding=new Thickness(5,0,5,0),Margin=new Thickness(0,0,narrow?8:0,low?5:12),
             HorizontalAlignment=narrow?HorizontalAlignment.Right:HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Bottom});
         var action=View.Tool switch{
             0=>L("点击选取部位 · 拖动旋转","Click a part · Drag to turn"),
             1=>L("拖动调整灯光","Drag to move the light"),
-            _=>L("点击互动 · 拖动后松手","Click or drag MIU")
+            _=>View.Reduced||book.Plan.Reduce?L("点击互动 · 拖动试穿","Click or drag MIU"):
+                L("点击互动 · 拖动后松手看回弹","Click to play · Drag and release")
         };
-        if(View.Fallback)action=book.Plan.Enabled?L("显卡暂不可用 · 静态预览，正在重试","GPU unavailable · Still image, retrying"):
-            L("实时 3D 已关闭 · 静态预览","Real-time 3D off · Still image");
-        else if(book.Plan.Quality<4)action+=L(" · 预览沿用当前画质"," · Current quality");
-        expand.IsEnabled=compare.IsEnabled=tools.IsEnabled=!View.Fallback;
-        if(low&&!View.Fallback){View.ToolTip=action;return;}
+        if(book.Plan.Quality<4)action+=L(" · 预览沿用当前画质"," · Current quality");
+        if(low){View.ToolTip=action;return;}
         View.ToolTip=null;
         var hint=Text(action,12,false,B("muted"));hint.Margin=new Thickness(10,5,10,5);
         Overlay.Children.Add(new Border{Background=B("float"),Child=hint,CornerRadius=new CornerRadius(8),
@@ -255,7 +259,8 @@ public partial class Studio
         {
             int index=i;
             var body=new Grid();
-            var picture=new Image { Source=thumbnails[i], Stretch=Stretch.Uniform, Margin=narrow ? new Thickness(1) : new Thickness(0,3,0,23) };
+            var picture=new Image { Stretch=Stretch.Uniform, Margin=narrow ? new Thickness(1) : new Thickness(0,3,0,23) };
+            Thumbnail(picture,bases[i],false);
             var caption=Text(narrow||i==3 ? Names[i] : $"{Names[i]}",narrow?12:14,i==selected);
             if(narrow)
             {

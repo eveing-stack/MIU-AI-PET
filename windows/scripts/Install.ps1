@@ -1,6 +1,6 @@
 #Requires -Version 7
 [CmdletBinding()]param([switch]$Silent)
-$ErrorActionPreference='Stop';$name='MIU-AI-PET-V0.9.0-Setup-x64.exe'
+$ErrorActionPreference='Stop';$name='MIU-AI-PET-V0.9.1-Setup-x64.exe'
 $dir=Split-Path $PSScriptRoot
 $exe=@((Join-Path $PSScriptRoot $name),(Join-Path $dir $name))|Where-Object {Test-Path -LiteralPath $_ -PathType Leaf}|Select-Object -First 1
 if(!$exe){throw "未找到 $name；请使用版本发布目录。"}

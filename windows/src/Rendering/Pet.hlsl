@@ -45,9 +45,9 @@ static const float3 ember=float3(1,.584,.278);
 namespace Model {
 #include "Cat.hlsl"
 }
-float4 trace(float2 uv,float3 rayDir){
+float4 trace(float2 uv,float3 rayDir,bool reflectionView=false){
     if(dot(uv,uv)>1.69)return 0;
-    float4 actor=Model::actor(uv*1.2,rayDir,0);
+    float4 actor=Model::actor(uv*1.2,rayDir,0,reflectionView);
     actor.rgb=Model::encode(actor.rgb/max(.00001,actor.a))*actor.a;
 #ifdef MIU_FILM
     float3 lamp=fireball();
@@ -55,3 +55,4 @@ float4 trace(float2 uv,float3 rayDir){
 #endif
     return actor;
 }
+

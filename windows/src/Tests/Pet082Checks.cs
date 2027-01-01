@@ -27,9 +27,14 @@ static partial class Release082Checks
                     .All(x=>BitConverter.ToInt16(half,2*x)==BitConverter.ToInt16(pcm,2*x)/2),"Half gain PCM "+entry.Name);
             }
         }
+        e.S.S["tapStickers"]=true;
+        var reactions=Enumerable.Range(0,48).Select(i=>pet.Tap(false,i-60)).ToArray();
+        Check(reactions.Distinct().Count()==48&&reactions.All(id=>id.StartsWith("miu-")&&StickerEngine.ValidId(id)),"All 48 desktop stickers before repeat");
+        e.S.S["tapStickers"]=false;pet.ResetReactions();
         var first=Enumerable.Range(0,5).Select(i=>pet.Tap(false,i+1)).ToArray();
         Check(first.Distinct().Count()==5,"Five distinct single click reactions");
         Check(pet.Tap(false,5.18)=="Greeting"&&pet.Tap(false,5.32)=="Excited","Double click and three click reactions");
+        e.S.S["tapStickers"]=true;
         pet.Set("touch","Idle",12,0);pet.Set("manual","Sleep",8,60);await Task.Delay(280);
         Check(pet.State=="Sleep","Sleep before clicking");
         pet.RaiseEvent(new System.Windows.Input.MouseEventArgs(System.Windows.Input.Mouse.PrimaryDevice,Environment.TickCount){RoutedEvent=UIElement.MouseEnterEvent});

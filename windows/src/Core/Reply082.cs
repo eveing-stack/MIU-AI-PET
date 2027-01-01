@@ -83,6 +83,6 @@ sealed partial class Desk
         var scope=DescribeRequest(sid,text,role,prior);
         var ticket=e.AI.UserChatSend(e.AI.DescribeChat(role,text,null,scope.Persona,scope.Memories,scope.Context));
         e.Mode="Chat";
-        await e.AI.WithReview(ticket,()=>e.Chat(text,role:role,confirmed:true,regeneration:true),scope.Context,Models.SystemText(scope.Persona,scope.Memories));
+        await e.AI.WithReview(ticket,()=>e.Chat(text,role:role,confirmed:true,regeneration:true),scope.Context,Models.SystemText(scope.Persona,scope.Memories),scope.Memories);
     }
 }

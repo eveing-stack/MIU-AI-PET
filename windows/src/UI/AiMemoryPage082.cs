@@ -53,25 +53,34 @@ sealed partial class Desk
             footer.Children.Add(state);
         }
         void Start(){
-            intro.Text=L("把模板发给豆包、ChatGPT、Gemini 或 DeepSeek。它只能整理自己能看到的内容，资料不足时可以留空。",
-                "Send the template to Doubao, ChatGPT, Gemini or DeepSeek. It can use only information available to it and can leave unknowns blank.");
-            state.Text=L("MIU 在本机解析，确认导入后才会保存。","MIU reads the reply locally and saves only what you confirm.");
+            intro.Text=L("把模板发给常用的 AI，再粘贴它写好的长文摘要。也支持旧版 JSON。",
+                "Send the template to your usual AI, then paste the summary. Older JSON replies still work.");
+            state.Text=L("在本机预览，确认后才保存。请仔细检查隐私信息。","Review private details locally. Only confirmed text is saved.");
             main.Children.Clear();main.Children.Add(paste);Footer(review);
         }
         void Preview(AiMemory082 value){
             int total=value.Memories.Count;
-            state.Text=L($"跳过 {value.Duplicates} 项重复内容，拦截 {value.Blocked} 项敏感或过长内容。",
-                $"Skipped {value.Duplicates} duplicates and blocked {value.Blocked} sensitive or oversized entries.");
+            var reasons=new List<string>();
+            if(value.Duplicates>0)reasons.Add(L($"重复 {value.Duplicates} 项",$"{value.Duplicates} duplicates"));
+            if(value.Blocked>0)reasons.Add(L($"敏感或超长 {value.Blocked} 项",$"{value.Blocked} sensitive or too long"));
+            if(value.Empty>0)reasons.Add(L($"占位或示例 {value.Empty} 项",$"{value.Empty} placeholders or examples"));
+            if(value.Unsupported>0)reasons.Add(L($"格式不明 {value.Unsupported} 项，请每条写成一个字符串",
+                $"{value.Unsupported} unrecognized entries. Use one string per memory"));
+            if(value.Paths>0)reasons.Add(L($"路径异常 {value.Paths} 项。",$"{value.Paths} ambiguous paths. ")+AiMemory082.PathHint);
+            string summary=reasons.Count==0?"":L("已跳过 ","Skipped ")+string.Join(" · ",reasons);
             if(total==0&&value.Persona==""){
-                state.Text=value.Blocked+value.Duplicates==0
-                    ?L("对方没有返回可用的记忆或人设。可以先告诉它想长期保留的偏好，再发一次模板。","No profile or memories came back. Tell the AI which preferences to keep, then send the template again.")
-                    :L("没有可导入的新内容。","Nothing new to import. ")+state.Text;
+                state.Text=summary.Length==0
+                    ?L("回复中没有记忆或人设。请先告诉对方想长期保留的偏好，再发一次模板。","The reply has no memories or profile. Tell the AI which preferences to keep, then send the template again.")
+                    :L("没有可导入的新内容。","Nothing new to import. ")+summary;
                 return;
             }
-            intro.Text=L("请核对每一项。人设会影响 MIU 之后的回答，只有勾选后才会追加到现有系统提示词。","Review each item. A selected profile changes future replies and will be appended to your current system prompt.");
+            intro.Text=total==0?L("只有人设，没有可导入的新记忆。核对内容并勾选后，才会追加到现有人设。",
+                "Only a profile is available. Review and select it to append it to the current profile."):
+                L("按章节核对、修改或取消勾选。旧版人设默认不选。",
+                "Review and edit the selected sections. Legacy persona changes are opt-in.");
             var list=new StackPanel{Margin=new Thickness(0,0,10,0)};
             main.Children.Clear();main.Children.Add(new ScrollViewer{Content=list,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled});
-            var choices=new List<(CheckBox Flag,string Text)>();
+            var choices=new List<(CheckBox Flag,TextBox Editor)>();
             var profile=new CheckBox{Content=L("追加人设提示词","Append profile to my system prompt"),IsChecked=false,Margin=new Thickness(1,3,0,9)};
             var profileText=new TextBox{Text=value.Persona,AcceptsReturn=true,TextWrapping=TextWrapping.Wrap,MinHeight=80,MaxHeight=168,
                 VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Padding=new Thickness(7),Margin=new Thickness(1,0,1,15)};
@@ -88,23 +97,34 @@ sealed partial class Desk
                 int n=choices.Count(entry=>entry.Flag.IsChecked==true);
                 heading.Text=L("长期记忆","Memories")+"    "+n+" / "+total;
                 if(all.Content is StackPanel row)row.Children.OfType<TextBlock>().Last().Text=n==total?L("取消全选","Clear selection"):L("全选","Select all");
-                apply.IsEnabled=n>0||profile.IsChecked==true&&!string.IsNullOrWhiteSpace(profileText.Text);
+                bool blank=choices.Any(x=>x.Flag.IsChecked==true&&string.IsNullOrWhiteSpace(x.Editor.Text))||
+                    profile.IsChecked==true&&string.IsNullOrWhiteSpace(profileText.Text);
+                apply.IsEnabled=!blank&&(n>0||profile.IsChecked==true);
+                state.Text=blank?L("请填好空白项，或取消勾选。","Fill in or deselect the blank entries."):
+                    summary.Length>0?summary:L("仅保存勾选的内容。","Only selected items will be saved.");
             }
             foreach(string text in value.Memories){
-                var flag=new CheckBox{IsChecked=true,Margin=new Thickness(0,0,12,0),VerticalAlignment=VerticalAlignment.Top};
+                var flag=new CheckBox{IsChecked=true,Margin=new Thickness(0,8,11,0),VerticalAlignment=VerticalAlignment.Top};
                 AutomationProperties.SetName(flag,Data.Short(text,60));
-                var line=new DockPanel{Margin=new Thickness(2,11,4,11)};
-                line.Children.Add(flag);line.Children.Add(Text(text,14,"ink",true));list.Children.Add(line);
-                var rule=new Border{Height=1};rule.SetResourceReference(Border.BackgroundProperty,"separator");list.Children.Add(rule);
-                choices.Add((flag,text));flag.Click+=(_,_)=>Update();
+                var editor=new TextBox{Text=text,TextWrapping=TextWrapping.Wrap,AcceptsReturn=true,FontSize=14,
+                    Padding=new Thickness(8,6,8,6),MinHeight=36,MaxHeight=text.StartsWith("## ")?208:116,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
+                AutomationProperties.SetName(editor,L($"编辑记忆 {choices.Count+1}",$"Edit memory {choices.Count+1}"));
+                var line=new DockPanel{Margin=new Thickness(2,4,4,4)};
+                line.Children.Add(flag);line.Children.Add(editor);list.Children.Add(line);
+                choices.Add((flag,editor));flag.Click+=(_,_)=>Update();
+                editor.TextChanged+=(_,_)=>{AutomationProperties.SetName(flag,Data.Short(editor.Text,60));Update();};
             }
             all.Click+=(_,_)=>{bool on=choices.Any(x=>x.Flag.IsChecked!=true);foreach(var x in choices)x.Flag.IsChecked=on;Update();};
             profile.Click+=(_,_)=>Update();profileText.TextChanged+=(_,_)=>Update();Update();
             apply.Click+=(_,_)=>{
                 try{
-                    var result=e.Books.ImportAi082(profile.IsChecked==true?profileText.Text:"",choices.Where(x=>x.Flag.IsChecked==true).Select(x=>x.Text));
+                    var result=e.Books.ImportAi082(profile.IsChecked==true?profileText.Text:"",choices.Where(x=>x.Flag.IsChecked==true).Select(x=>x.Editor.Text));
+                    if(result.Count==0&&!result.Profile){
+                        state.Text=L("所选内容已存在，请修改后再导入。","Your selections already exist. Edit the entries and retry.");
+                        return;
+                    }
                     dismissOverlay?.Invoke();saved?.Invoke();
-                    Notice082(L($"已导入 {result.Count} 条记忆",$"Imported {result.Count} memories")+(result.Profile?L("，已追加人设。"," and appended your profile."):""));
+                    Notice082(result.Count==0?L("已追加人设。","Profile appended."):L($"已导入 {result.Count} 条记忆",$"Imported {result.Count} memories")+(result.Profile?L("，已追加人设。"," and appended your profile."):""));
                 }catch(Exception ex){state.Text=U.Safe(ex.Message);}
             };
             Footer(apply,Command(L("返回","Back"),"\uE72B",()=>{Start();input.Focus();}));apply.Focus();

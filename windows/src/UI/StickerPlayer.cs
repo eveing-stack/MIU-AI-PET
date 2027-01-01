@@ -14,6 +14,7 @@ namespace Miu;
 internal sealed class StickerPlayer:Grid
 {
     readonly StickerEngine e;
+    readonly Button tile;
     readonly string id,snapshot;
     readonly Image image=new(){Stretch=Stretch.Uniform};
     readonly TextBlock label=new(){TextAlignment=TextAlignment.Center,VerticalAlignment=VerticalAlignment.Center,TextWrapping=TextWrapping.Wrap};
@@ -28,8 +29,13 @@ internal sealed class StickerPlayer:Grid
     internal bool Realtime{get;private set;}
     internal bool HasFrame=>image.Source!=null;
 
-    public StickerPlayer(StickerEngine engine,string asset,double size,string snapshot=null){
-        e=engine;id=asset;this.snapshot=snapshot;
+    public StickerPlayer(StickerEngine engine,string asset,double size,string snapshot=null,Button tile=null,bool inMessage=false){
+        e=engine;id=asset;this.snapshot=snapshot;this.tile=tile;
+        if(tile!=null){
+            IsHitTestVisible=false;
+            tile.MouseEnter+=(_,_)=>Sync();tile.MouseLeave+=(_,_)=>Sync();
+            tile.IsKeyboardFocusWithinChanged+=(_,_)=>Sync();
+        }
         Width=Height=size;
         RenderOptions.SetBitmapScalingMode(image,BitmapScalingMode.HighQuality);
         Margin=new Thickness(1);Children.Add(label);Children.Add(image);
@@ -38,7 +44,7 @@ internal sealed class StickerPlayer:Grid
         AutomationProperties.SetName(this,Words.English?"Animated sticker":"动态表情");
         Loaded+=(_,_)=>{
             for(DependencyObject p=VisualTreeHelper.GetParent(this);p!=null;p=VisualTreeHelper.GetParent(p))
-                if(p is ScrollViewer sv&&sv.VerticalScrollBarVisibility!=ScrollBarVisibility.Disabled)scroll=sv;
+                if(p is ScrollViewer sv&&sv.VerticalScrollBarVisibility!=ScrollBarVisibility.Disabled){scroll=sv;break;}
             if(scroll!=null)scroll.ScrollChanged+=Scrolled;
             owner=Window.GetWindow(this);
             if(owner!=null)owner.StateChanged+=Changed;
@@ -50,9 +56,22 @@ internal sealed class StickerPlayer:Grid
             Stop();data=null;image.Source=null;
         };
         IsVisibleChanged+=(_,_)=>Sync();
-        if(snapshot!=null&&asset.StartsWith("miu-",StringComparison.Ordinal)){
+        if(tile==null&&asset.StartsWith("miu-",StringComparison.Ordinal)){
             Cursor=System.Windows.Input.Cursors.Hand;
-            MouseLeftButtonUp+=(_,a)=>{if(!a.Handled)Replay();};
+            Focusable=true;
+            KeyDown+=(_,a)=>{if(a.Key==System.Windows.Input.Key.Enter){a.Handled=true;PlayPreview();}};
+            MouseLeftButtonUp+=(_,a)=>{if(!a.Handled)PlayPreview();};
+        }
+        if(inMessage&&snapshot!=null&&asset.StartsWith("miu-",StringComparison.Ordinal)){
+            var menu=Material.Flyout(null);
+            var play=Material.MenuAction(WorkView.L("重播","Replay"),"\uE72C","Enter");
+            play.Click+=(_,_)=>PlayPreview();menu.Items.Add(play);
+            var export=Material.MenuAction(WorkView.L("导出表情…","Export sticker…"),"\uE74E");
+            export.Click+=(_,_)=>{
+                if(owner!=null&&e.Get(id) is {} item)new StickerExportDialog(owner,e,item,snapshot).ShowDialog();
+            };
+            menu.Items.Add(export);ContextMenu=menu;
+            ContextMenuOpening+=(_,_)=>{if(owner!=null)menu.Resources=owner.Resources;};
         }
         tick.Tick+=(_,_)=>{
             if(!OnScreen()||!BubbleMotion.Animate){Stop();return;}
@@ -97,18 +116,22 @@ internal sealed class StickerPlayer:Grid
     }
     internal void Still(){
         Disconnect();
-        image.Source=Emergency.Still(mood);label.Visibility=Visibility.Collapsed;
-        ToolTip=name+(Words.English?" · Still image":" · 静态保护");
+        SelectLook(e.Appearance);
+        image.Source=Emergency.ActionSample(shown,mood,out bool basic);
+        label.Visibility=Visibility.Collapsed;
+        ToolTip+=basic?WorkView.L(" · 基础示例，开启 3D 查看完整穿搭"," · Sample pose. Enable 3D for the full outfit."):
+            WorkView.L(" · 静态保护"," · Still image");
     }
-    internal void Replay(){elapsed=0;current=0;shown=null;Sync();}
+    internal void PlayPreview(){Replay();e.PlayCue(id);}
+    internal void Replay(){
+        elapsed=0;current=0;shown=null;
+        if(subscribed&&Shot==null)Stop();
+        Sync();
+    }
     void SelectLook(LookBook book){
         library=book;historic=snapshot!=null&&book.KeepHistory;
-        shown=historic?book.History(snapshot):book.Applied;
-        string note="";
-        if(shown==null){shown=Look.Preset(0);note=Words.English?" · Original look unavailable, using Pearl":" · 无历史外观，使用珍珠白";}
-        else if(!book.HasLighting(shown.Map))note=Words.English?" · Missing lighting, using studio":" · 缺少环境光，使用内置灯光";
-        else if(historic)note=Words.English?" · As sent":" · 发送时外观";
-        ToolTip=name+note;
+        shown=StickerEngine.LookAt(book,snapshot,out var note);
+        ToolTip=note.Length==0?name:name+" · "+note;
     }
     bool tiled;
     internal bool InForeground=>owner?.IsActive==true;
@@ -119,14 +142,14 @@ internal sealed class StickerPlayer:Grid
     internal int Pixels(LookBook book)=>Math.Clamp((int)Math.Ceiling(Width*VisualTreeHelper.GetDpi(this).DpiScaleX*book.Plan.Scale),128,768);
     internal void RenderLive(Optics gpu,LookBook book,double dt,StickerSurface sheet=null,int index=-1){
         int size=Pixels(book);
-        bool animate=BubbleMotion.Animate;
+        bool animate=BubbleMotion.Animate&&!book.Plan.Reduce&&Shot?.Format!=StickerFormat.Png;
         if(pixels!=size||tiled!=(sheet!=null)){Disconnect();pixels=size;tiled=sheet!=null;}
         if(shown==null||library!=book||historic!=(snapshot!=null&&book.KeepHistory)||!historic&&shown!=book.Applied)SelectLook(book);
         else if(!animate&&Realtime)return;
         if(animate&&Realtime)elapsed+=dt;
-        double phase=animate?elapsed/(Shot?.Seconds??StickerMotion.Duration(mood))%1:0;
-        StickerMotion.Sample(key,mood,pixels,Shot?.Format==StickerFormat.Png?.18:phase);
-        var pose=Pose.From(key);
+        var period=Shot?.Seconds??StickerMotion.Duration(mood);
+        double phase=animate?elapsed/period%1:StickerMotion.Keyframe(mood);
+        var pose=StickerMotion.Model(key,mood,pixels,phase,period);
         if(Shot!=null){pose.Yaw+=Shot.Yaw*Math.PI/180;pose.Pitch+=Shot.Pitch*Math.PI/180;}
         if(sheet!=null){
             if(index<0)return;
@@ -164,6 +187,12 @@ internal sealed class StickerPlayer:Grid
     }
     async void Sync(){
         if(!OnScreen()){Stop();return;}
+        if(tile!=null&&!tile.IsMouseOver&&!tile.IsKeyboardFocusWithin){
+            Stop();
+            image.Source??=Portraits.Action(id);
+            label.Visibility=Visibility.Collapsed;
+            elapsed=0;return;
+        }
         if(subscribed)return;
         if(data==null){
             if(loading!=null)return;

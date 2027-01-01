@@ -58,7 +58,7 @@ public partial class Studio
     private void ColorInput(string label,Func<string> get,Action<string> set)
     {
         var row=new DockPanel{Height=46};
-        var name=Text(label,14);name.Width=english?102:84;DockIn(row,name,Dock.Left);
+        var name=Text(label,14);name.Width=english?91:84;DockIn(row,name,Dock.Left);
         var hex=new TextBox{Height=32,Width=86,MaxLength=7,FontSize=13,TextAlignment=TextAlignment.Center,ToolTip="#RRGGBB",Margin=new Thickness(9,0,0,0)};
         AutomationProperties.SetName(hex,label+" HEX");
         void Submit(){
@@ -74,7 +74,7 @@ public partial class Studio
             Keyboard.ClearFocus();e.Handled=true;
         };
         DockIn(row,hex,Dock.Right);
-        var swatch=new Border{Width=32,Height=22,CornerRadius=new CornerRadius(5),BorderThickness=new Thickness(1),BorderBrush=B("edge"),Margin=new Thickness(0,0,8,0)};
+        var swatch=new Border{Width=english?24:32,Height=22,CornerRadius=new CornerRadius(5),BorderThickness=new Thickness(1),BorderBrush=B("edge"),Margin=new Thickness(0,0,8,0)};
         var content=new DockPanel();
         DockIn(content,swatch,Dock.Left);DockIn(content,Glyph("\uE70D",10),Dock.Right);
         content.Children.Add(Text(L("调色盘","Palette"),13));

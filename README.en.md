@@ -9,27 +9,27 @@
 
 MIU is a little digital cat that lives on your desktop. Click to talk through an idea. When you get back to work, MIU settles in for a nap.
 
-**V0.9.0 · Windows 11 x64** · [Download installer](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.9.0/MIU-AI-PET-V0.9.0-Setup-x64.exe) · [Portable ZIP](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.9.0/MIU-AI-PET-V0.9.0-Portable-x64.zip) · [Source ZIP](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.9.0/MIU-AI-PET-V0.9.0-Windows-PublicSource.zip) · [Release notes and SHA-256](https://github.com/eveing-stack/MIU-AI-PET/releases/tag/windows-v0.9.0)
+**V0.9.1 · Windows 11 x64** · [Download installer](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.9.1/MIU-AI-PET-V0.9.1-Setup-x64.exe) · [Portable ZIP](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.9.1/MIU-AI-PET-V0.9.1-Portable-x64.zip) · [Source ZIP](https://github.com/eveing-stack/MIU-AI-PET/releases/download/windows-v0.9.1/MIU-AI-PET-V0.9.1-Windows-PublicSource.zip) · [Release notes and SHA-256](https://github.com/eveing-stack/MIU-AI-PET/releases/tag/windows-v0.9.1)
 
-**What’s new**　Direct3D 11 renders MIU, the observatory and built-in stickers in real time. Edit MIU’s look in the main window, choose an install folder and resize static previews without stretching the image. [Full changelog](CHANGELOG.md#en)
+**What’s new**　MIU can remember preferences you share in daily chats and look up relevant details in a new conversation. Mix outfits, choose ears and eyes, and let MIU surprise you with a sticker while idle. [Full changelog](CHANGELOG.md#en)
 
-Back up before updating. The installer can upgrade in place or move to another folder. It removes verified legacy frames and the atlas after a successful upgrade. For portable use, extract the entire ZIP into a new folder, run `MIU-AI-PET.exe` and transfer your data. Both builds are unsigned. Check for updates in **Settings → About**.
+Back up your data first. Use the installer for an in-place update. For portable use, extract the entire ZIP into a new folder, run `MIU-AI-PET.exe` and transfer your data. Both builds are unsigned. Check for updates in **Settings → About**.
 
-### Try a new look
+### Headphones today, a red scarf tomorrow
 
-Open **Character → Appearance Studio** next to Animation. Start with Porcelain, Crystal, Cinema or Fusion, then choose **Pro → Material → Shell → Base color → Palette**. Drag in the color field to see the new finish on MIU.
+Open **Character → Appearance Studio → Outfits** and try Blue beats, Woolly bell or Lion dance. Mix pieces from nine collections with six eye styles and six ear shapes. In Pro mode, look under **Style → Outfits**.
 
 <img src="assets/appearance-studio-en.png" width="100%" alt="MIU Appearance Studio with the material editor, shell color controls and four presets in dark mode">
 
-Confirm the color or press Esc to cancel. Choose **Save as** to keep a preset or **Apply look** to use it on the desktop. Export stickers with the applied look as transparent stills or animations.
+Open the palette under **Pro → Surface → Shell** to try a new color. Confirm to keep it or press Esc to cancel. Choose **Save as** to keep a preset or **Apply look** to dress MIU. Drag and release to watch the ears and scarf settle.
 
-### “Remember: I prefer short answers with an example.”
+### “What do I like to do on weekends?”
 
-New profiles automatically save messages that begin with “Remember:”. Open **Character → Memory** to see the entry, its source and the time you saved it. Edit, lock or delete it whenever you like.
+Open **Character → Memory** and pick a section in the contents. Select the pencil to edit it. Try a question with **Show matches** to see what MIU would draw on. Open **Saved records** to check the source of a memory, lock it or delete it.
 
-Already use another assistant? Choose **Import from AI**, copy the template into your other chat, then paste the reply back into MIU. Pick the memories you want to keep.
+New profiles learn from daily chats and save messages starting with “Remember:” by default. Local rules check new messages only. Automatic saves come with a notice. You can undo them under **Changes**, even after a restart. Adjust both options under **Learning & privacy**. To bring memories from another assistant, use **Import from AI**, copy the [template](docs/memory-template-en.txt), paste the summary and review each section.
 
-<img src="assets/memory-en.png" width="100%" alt="MIU Memory in dark mode showing five sample entries, sources, pins and locks">
+<img src="assets/memory-en.png" width="100%" alt="MIU Memory summary in dark mode with sample sections on weekends, cooking, learning Spanish and communication">
 
 ### “Let’s watch the meteor shower.”
 
@@ -42,7 +42,7 @@ Start a conversation in a floating bubble and pick it up in the main window. Add
 
 ### A wink, a smile, a little nap
 
-MIU lights up while thinking and dozes off after ten quiet minutes. Send a favorite expression as a sticker.
+Click MIU to see a reaction. Each of the 48 built-in stickers has its own sound. Under **Settings → Random desktop stickers**, turn click and idle reactions on or off separately, set the idle interval and choose whether idle reactions play sounds.
 
 <img src="assets/role-en.webp" width="100%" alt="Live character preview and sticker collection in the Windows app">
 
@@ -64,10 +64,10 @@ Rights to the MIU character, branding, artwork and audiovisual assets are reserv
 
 MIU is available for **Windows 11 x64**. macOS (Apple Silicon) and Android versions are planned. Choose **Watch → Custom → Releases** to get release notifications.
 
-With an online model, your chosen provider may receive your messages and selected files. When [reporting an issue](https://github.com/eveing-stack/MIU-AI-PET/issues/new), include your operating system, app version and steps to reproduce. Hide API keys, private conversations and local paths before sharing screenshots.
+If you use an online model, your messages, relevant memories and selected files may go to the provider you configure. When [reporting an issue](https://github.com/eveing-stack/MIU-AI-PET/issues/new), include the system, version and steps to reproduce it. Hide API keys, memories, private chats and local paths.
 
-Screenshots show the Windows development build with sample chats.
+The Memory screenshot shows Windows V0.9.1. Other screenshots illustrate features of the Windows app. All example conversations and profiles are fictional.
 
 <img src="assets/cast.webp" width="100%" alt="Six MIU expressions, from a wink to a nap">
 
-<p align="center"><sub>MIU AI PET &nbsp;·&nbsp; Copyright © 2026 EVEING</sub></p>
+<p align="center"><sub>MIU AI PET &nbsp;·&nbsp; Copyright © 2026–2027 EVEING</sub></p>
